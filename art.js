@@ -1,0 +1,52 @@
+/* СТЕЖКА: одна синя фарба на теплому папері. Усі малюнки й лінію малює код. */
+window.ART=(()=>{
+const rnd=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const f=x=>Math.round(x*10)/10;
+const INK='#1742c0',PAP='#fbf8f4';
+/* зерно: випадкові крапки, як у ризографії; g густішає донизу, r праворуч, m рівне, s рідке, w світле по синьому */
+(()=>{const r=rnd(500),pat=(id,w,h,n,keep,col=INK,z=1.25)=>{let d='';for(let i=0;i<n;i++){const x=r()*w,y=r()*h;if(r()<keep(x/w,y/h))d+=`M${f(x)} ${f(y)}h.01`}return`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"><path d="${d}" stroke="${col}" stroke-width="${z}" stroke-linecap="round" fill="none"/></pattern>`};
+ document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${pat('gg',104,84,5600,(x,y)=>.14+y*y*.86)+pat('gr',104,84,5600,x=>.12+x*x*.88)+pat('gm',52,42,1050,()=>.85)+pat('gs',52,42,300,()=>1)+pat('gw',52,42,230,()=>1,PAP,1.05)}</defs></svg>`)})();
+const F=(d,c)=>`<path fill="${c}" stroke="none" d="${d}"/>`,bl=d=>F(d,INK)+F(d,'url(#gw)'),so=d=>F(d,INK),pa=(d,w=1.8)=>`<path fill="${PAP}" stroke-width="${w}" d="${d}"/>`,gr=(d,k='gg',w=1.8)=>`<path fill="${PAP}" stroke="none" d="${d}"/><path fill="url(#${k})" stroke-width="${w}" d="${d}"/>`,ln=(d,w=1.8)=>`<path stroke-width="${w}" d="${d}"/>`,o=(x,y,a,b=a)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
+const cloud=(x,y)=>F(`M${x} ${y}q2-7 9-6q4-7 11-3q8-1 8 5q6 0 6 4Z`,'url(#gm)');
+const SC={
+phone:ln('M44 12Q53 6 62 12M37 6Q53-4 69 6')+gr('M20 84L29 52Q31 46 38 46H68Q75 46 77 52L86 84Z')+so('M35 47V37H41V41H65V37H71V47Z')+bl('M16 37Q14 20 32 18H74Q92 20 90 37H72V31Q53 27 34 31V37Z')+so(o(53,65,13))+pa(o(53,65,4.5),0)+[0,1,2,3,4,5,6].map(i=>F(o(f(53+8.8*Math.cos(i*.8-2.4)),f(65+8.8*Math.sin(i*.8-2.4)),1.6),PAP)).join(''),
+shop:gr('M60 44L76 6Q82-3 90 4Q93 10 88 18L74 46Z','gr')+ln('M75 14L84 18M71 23L80 27M67 32L76 36')+bl('M30 44Q14 26 26 8Q42 20 40 44Z')+gr('M42 44Q38 22 52 12Q62 26 54 44Z','gm')+bl('M20 40H86L81 84H25Z')+pa('M36 55H70V71H36Z',0)+so('M41 60H65V62.5H41ZM41 65H57V67.5H41Z'),
+box:gr('M14 44H62V84H14Z')+bl('M62 44L88 34V74L62 84Z')+pa('M14 44L42 34H88L62 44Z')+so('M32 44H44V58L38 54L32 58ZM32 44L58 34H67L44 44Z')+gr('M42 14H70V34L66 38H42Z','gm')+bl('M70 14L84 8V32L70 38Z')+pa('M42 14L58 8H84L70 14Z')+pa('M46 20H56V27H46Z',1.2),
+write:pa('M32 2H74V40H32Z')+ln('M39 10H67M39 17H63M39 24H67M39 31H54',2.2)+bl('M18 37H88V47H18Z')+so(o(15,42,4.5,6)+o(91,42,4.5,6))+gr('M26 47H80L92 84H14Z')+[0,1,2].map(r=>[0,1,2,3,4,5].map(c=>pa(o(f(33+r*-2+c*(8+r*.9)),56+r*8.5,2.9),1.3)).join('')).join(''),
+plant:bl('M70 56Q50 40 56 20Q72 30 72 56Z')+gr('M70 56Q62 24 78 4Q88 26 76 56Z','gr')+bl('M74 56Q78 34 98 30Q98 50 78 57Z')+so('M52 54H94V62H52Z')+gr('M56 62H90L85 84H61Z')+bl('M4 58H32V84H4Z')+ln('M32 76L46 54M42 51L50 57M8 58Q8 42 20 42Q31 43 30 58',3)+F('M48 62q3 5 0 7q-3-2 0-7M54 68q3 5 0 7q-3-2 0-7',INK),
+clean:ln('M8 84V20M96 84V20',3)+ln('M8 24Q52 36 96 24')+bl('M18 28L26 26Q31 32 37 28L46 31L49 42L42 44V66H22V43L15 41Z')+gr('M54 31H74V70H66L64 46L62 70H54Z','gg')+pa('M78 29L91 27V56H78Z')+ln('M78 50H91M78 46H91'),
+doctor:ln('M38 42V32Q38 26 44 26H62Q68 26 68 32V42',4)+bl('M16 42H90Q94 42 94 47V84H12V47Q12 42 16 42Z')+pa(o(53,63,15),0)+so('M49 53H57V59H63V67H57V73H49V67H43V59H49Z')+gr('M78 4Q82 4 82 8V24Q86 27 84 32Q80 36 76 32Q74 27 78 24Z','gm'),
+cup:so('M6 64H98V69H6Z')+so('M49 69H55V84H49Z')+pa('M16 42H44V52Q44 64 34 64H26Q16 64 16 52Z')+ln('M44 46Q53 46 51 53Q49 58 42 57')+bl('M60 42H88V52Q88 64 78 64H70Q60 64 60 52Z')+ln('M60 46Q51 46 53 53Q55 58 62 57')+ln('M25 34Q20 28 26 22T26 10M35 34Q30 28 36 22T36 12M69 34Q64 28 70 22T70 10M79 34Q74 28 80 22T80 12'),
+money:pa('M8 8H46V66L41 61L36 66L31 61L26 66L20 61L14 66L8 61Z')+ln('M15 18H38M15 26H32M15 34H38',2)+so('M15 44H38V50H15Z')+[0,1,2,3].map(i=>gr(`M44 ${80-i*9}V${74-i*9}A15 5 0 0 1 74 ${74-i*9}V${80-i*9}A15 5 0 0 1 44 ${80-i*9}Z`,'gr')+pa(o(59,74-i*9,15,5))).join('')+[0,1].map(i=>bl(`M72 ${80-i*9}V${74-i*9}A14 5 0 0 1 100 ${74-i*9}V${80-i*9}A14 5 0 0 1 72 ${80-i*9}Z`)+pa(o(86,74-i*9,14,5))).join(''),
+cat:ln('M74 80Q98 82 92 58Q90 50 96 44',7)+bl('M30 84Q26 56 42 44Q36 36 38 14L48 24H60L70 14Q73 36 65 44Q82 56 78 84Z')+F(o(47,33,2.6,3.2)+o(61,33,2.6,3.2),PAP)+`<path stroke="${PAP}" stroke-width="1.4" d="M51 39Q54 42 57 39M44 84V72M64 84V72"/>`+ln('M36 36L24 33M36 39L24 41M72 36L84 33M72 39L84 41',1.4)+gr('M2 74H26L22 84H6Z','gm'),
+road:ln('M40 20L50 8L60 20M34 8H66',2)+bl('M6 32Q6 20 18 20H86Q98 20 98 32V76H6Z')+pa('M13 30H30V50H13ZM35 30H52V50H35ZM57 30H74V50H57ZM79 30H92V76H79Z',0)+F('M6 57H79V66H6Z','url(#gw)')+gr(o(26,77,7)+o(66,77,7),'gm')+so(o(26,77,2.4)+o(66,77,2.4)),
+sport:gr(o(24,63,20),'gs',3)+gr(o(80,63,20),'gs',3)+so(o(24,63,3)+o(80,63,3))+ln('M24 63L40 34H70L80 63M40 34L52 63L70 34M52 63H24M36 28H46M70 34L66 22H76',3.2)+so(o(52,63,4.5)+'M33 25H48V29H33Z'),
+hill:cloud(6,24)+F('M0 84Q26 44 60 60Q84 70 104 52V84Z','url(#gg)')+ln('M0 84Q26 44 60 60Q84 70 104 52')+ln('M30 58V34M80 63V44',3)+bl(o(30,26,15,17))+gr(o(80,38,10,12),'gr')+so('M50 84V64H53V84Z')+pa('M42 54H64L70 60L64 66H42Z'),
+lamp:cloud(64,20)+so('M24 84V18H28V84ZM18 80H34V84H18Z')+so('M16 18L20 2H32L36 18Z')+gr(o(26,24,7,6),'gs')+so('M46 60H98V65H46ZM46 50H98V54H46Z')+ln('M52 84V46M92 84V46',3)+ln('M62 32q4-5 7 0q3-5 7 0',1.6),
+balloon:gr('M22 34Q22 4 54 4Q86 4 86 34Q86 48 64 62H44Q22 48 22 34Z','gr')+bl('M42 5Q32 34 47 62H61Q76 34 66 5Q54 2 42 5Z')+ln('M46 62L48 70M62 62L60 70')+so('M46 69H62L60 80H48Z')+F('M0 84Q14 70 30 78Q34 80 36 84ZM74 84Q86 72 104 78V84Z','url(#gm)')};
+/* до якої сценки належить справа: за коренями слів, решті одна з трьох запасних, для тієї самої назви завжди та сама */
+const WHICH=[['cat',/\bкіт|\bкот[аиуіо]|кішк|собак|\bпес|ветеринар|\bкорм/],['doctor',/лікар|стоматолог|\bзуб|аналіз|аптек|\bлік[иі]|рецепт|клінік|психолог|масаж/],['plant',/квіт|полит|поли[вй]|рослин|вазон|\bсад/],['phone',/дзвон|дзвін|набрати|телефон|зідзвон/],['money',/оплат|заплат|сплат|подат|\bєсв|рахун|\bбанк|грош|переказ|комунал|оренд/],['box',/посилк|\bпошт|бандерол|кур.?єр|доставк|відправити пак|\bзабрати/],['shop',/куп|магазин|продукт|\bхліб|замов|подарун|ринок/],['clean',/прибир|прибра|\bмит|помити|прання|випра|пропилос|речі|одяг|хімчист|ремонт|полагод/],['road',/поїзд|потяг|вокзал|квитк|трамва|автобус|таксі|їхати|поїхати|літак|аеропорт|дорог|машин/],['cup',/зустр|кав[аиуі]|обід|вечер|сніда|побач|друз|гост|співбес|столик|день народж/],['sport',/трену|спорт|\bбіг|пробіж|прогул|йог|велосип|басейн|\bзал/],['write',/напис|дописа|сцен|текст|лист|звіт|файл|монтаж|презента|кошторис|відповіст|правк|чита|вивчи|догов|резюме|ваканс|розклас|\bпост|план/]];
+const cyr=x=>new RegExp(x.source.replace(/\\b/g,"(?<![а-яіїєґ'’])"),'i'),KEYS=WHICH.map(([k,x])=>[k,cyr(x)]);
+const pick=t=>KEYS.find(([,x])=>x.test(t))?.[0]||['hill','lamp','balloon'][[...t].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%3];
+const scene=t=>`<svg class="sc" viewBox="0 -4 104 88" aria-hidden="true">${SC[SC[t]?t:pick(t)]}</svg>`;
+/* сонце над пагорбами: що менше лишилось на день, то нижче воно стоїть; рухається лише #sunb */
+const sun=()=>`<svg class="sun" viewBox="0 0 150 92" aria-hidden="true"><clipPath id="sk"><path d="M0 0H150V92H0Z"/></clipPath><g clip-path="url(#sk)"><g id="sunb"><path fill="${INK}" stroke="none" d="${o(84,0,24)}"/><path fill="url(#gw)" stroke="none" d="${o(84,0,24)}"/></g></g>${cloud(8,34)}<path fill="${PAP}" d="M0 92Q34 52 74 72Q112 90 150 58V92Z"/><path fill="url(#gr)" d="M0 92Q34 52 74 72Q112 90 150 58V92Z"/>${ln('M34 65V52M118 78V60',2.6)}${bl(o(34,45,8,10))}${bl(o(118,53,7,9))}</svg>`;
+/* лінія змійкою обводить поверхи (.fl). lit: скільки поверхів уже пройдено, їхня частина товста; from: звідки починається */
+function snake(way,svg,lit,from,y0){const W0=way.clientWidth;if(!W0)return;const top=way.getBoundingClientRect().top,a=2.5,b=W0-2.5,r=17;let y=y0,right=true,d=`M${f(from)} ${y}H${b-r}`,on='',dot='';
+ const ys=[...way.querySelectorAll('.fl')].map(e=>e.getBoundingClientRect()).filter(z=>z.height>0).map(z=>z.bottom-top-2.5);
+ ys.forEach((v,i)=>{const s=right?b:a,z=right?b-r:a+r,q=right?a+r:b-r;d+=`Q${s} ${f(y)} ${s} ${f(y+r)}V${f(v-r)}Q${s} ${f(v)} ${z} ${f(v)}H${q}`;y=v;right=!right;if(i===lit-1){on=d;dot=`<circle cx="${q}" cy="${f(v)}" r="6.5" fill="${INK}" stroke="none"/>`}});
+ const s=right?b:a;d+=`Q${s} ${f(y)} ${s} ${f(y+r)}V${f(y+30)}`;if(lit>=ys.length){on=d;dot=''}
+ svg.innerHTML=`<path pathLength="1" stroke-width="2" d="${d}"/>${lit?`<path pathLength="1" stroke-width="5" d="${on}"/>`:''}${dot}`}
+/* краєвид для екрана з питанням: кожна рухома річ окремим шаром, рухаються лише transform */
+const sv=(c,vb,x,at='')=>`<svg class="${c}" viewBox="${vb}" ${at}>${x}</svg>`;
+const tree=(x,y,h,k)=>ln(`M${x} ${y}V${y-h}`,2.6)+(k?gr(o(x,y-h-10,9,12),'gr'):bl(o(x,y-h-12,10,14)));
+const land=()=>sv('ln0','0 0 120 120',`<path fill="${INK}" stroke="none" d="${o(60,60,52)}"/><path fill="url(#gw)" stroke="none" d="${o(60,60,52)}"/>`)
+ +sv('ln1','0 0 80 30',cloud(6,22)+cloud(42,14))+sv('ln2','0 0 80 30',cloud(20,20))
+ +sv('ln3','18 0 72 84',SC.balloon.slice(0,SC.balloon.lastIndexOf('<path')))
+ +sv('ln4','0 0 460 170',`<path fill="${PAP}" stroke="none" d="M0 92Q70 34 150 74Q230 108 310 58Q390 14 460 60V170H0Z"/><path fill="url(#gs)" stroke-width="1.8" d="M0 92Q70 34 150 74Q230 108 310 58Q390 14 460 60V170H0Z"/>`+tree(152,76,15,1)+tree(414,40,17)+tree(92,62,17)
+  +`<path fill="${PAP}" stroke="none" d="M0 140Q90 84 200 118Q320 152 460 104V170H0Z"/><path fill="url(#gr)" stroke-width="1.8" d="M0 140Q90 84 200 118Q320 152 460 104V170H0Z"/>`+tree(60,122,18,1)+tree(236,128,22)+tree(262,134,14,1),'preserveAspectRatio="xMidYMax slice"')
+ +sv('ln5','0 -4 104 88',SC.road);
+/* та сама лінія, що й у плані: обводить питання, кнопки й стає дорогою внизу */
+const road=(W0,y0,y1,y2,yr)=>{const a=2.5,b=W0-2.5,r=22;return`M-4 ${y0}H${b-r}Q${b} ${y0} ${b} ${y0+r}V${y1-r}Q${b} ${y1} ${b-r} ${y1}H${a+r}Q${a} ${y1} ${a} ${y1+r}V${y2-r}Q${a} ${y2} ${a+r} ${y2}H${b-r}Q${b} ${y2} ${b} ${y2+r}V${yr-r}Q${b} ${yr} ${b-r} ${yr}H-4`};
+const loop=`<svg class="lp" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13.5a7.5 7.500 0 0 1 13.300-5.600M19.500 10.500a7.500 7.500 0 0 1-13.300 5.600M18.500 3.500v4.700h-4.700M5.500 20.500v-4.700h4.700"/></svg>`.replace(/(\d)\.(\d)00/g,'$1.$2');
+return{scene,sun,snake,land,road,loop}})();

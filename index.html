@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Стежка</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#fbf8f4">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Стежка"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap">
+<style>
+/* одна фарба на папері: стежка не має темної теми, бо це друкований аркуш */
+:root{color-scheme:light;--k:#1742c0;--p:#fbf8f4;--t:#1742c033}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--p);color:var(--k);font:500 16px/1.4 Rubik,Arial,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:0;background:none;padding:0;min-height:44px;touch-action:manipulation}
+svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+[hidden]{display:none!important}
+main{grid-row:2;overflow-y:auto;overflow-x:clip;padding:max(12px,env(safe-area-inset-top)) 14px 24px}
+section{max-width:460px;margin:auto}
+h1,h2,h3{line-height:1.12;margin:0;font-weight:800;letter-spacing:-.01em}
+p{margin:6px 0}
+
+/* смуга прикладів; у справжньому режимі її немає */
+#proto{grid-row:1;background:var(--k);color:var(--p);font-size:15px;padding:env(safe-area-inset-top) 16px 0}#proto div{max-width:460px;margin:auto;display:flex;align-items:center;gap:16px}#proto span{flex:1}
+#proto button{text-decoration:underline;font-weight:700;white-space:nowrap}
+#ft{max-width:460px;margin:34px auto 0;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}#ft button{text-decoration:underline;font-weight:700}
+#msg{max-width:460px;margin:0 auto 14px;border:2px solid;border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px}#msg p{margin:0}#msg button{text-decoration:underline;font-weight:800}
+
+/* стежка: поверхи .fl, лінію поверх них креслить art.js */
+.way{position:relative;padding-bottom:30px}.line{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.nm{height:38px}.nm b{display:inline-block;font-size:28px;line-height:36px;font-weight:800;letter-spacing:-.02em}
+.fl{position:relative;overflow-x:clip}
+#hero{padding:12px 20px 14px}#hero h1{font-size:18px;font-weight:700;line-height:1.15}
+#sunw{position:absolute;right:20px;top:6px;width:118px}.sun{width:100%;height:auto;stroke-width:1.9}#sunb{transition:transform .8s ease-out}
+.big{display:flex;align-items:baseline;width:max-content;max-width:100%;text-align:left;font-weight:800;line-height:.8;letter-spacing:-.055em;white-space:nowrap;margin:24px 0 12px;--z:min(92px,calc((min(100vw,488px) - 72px)/(var(--l,5)*.57 + .55)));font-size:var(--z);border-radius:10px}
+.big small{font-size:.5em;letter-spacing:0;margin-left:.16em}
+#sp1{display:flex;align-items:center;gap:9px;margin:0;font-size:15px;line-height:1.3;min-height:20px}#sp1 svg{width:7px;height:11px;stroke-width:2.4}
+#hero.low{padding:10px 20px 12px}#hero.low #sunw{width:84px}#hero.low .big{margin:12px 0 9px;font-size:min(64px,var(--z))}
+.minus .big{background:var(--k);color:var(--p);padding:.14em .16em .12em .12em;margin-left:-8px!important;font-size:calc(var(--z)*.86)}.minus#hero.low .big{font-size:min(56px,calc(var(--z)*.86))}
+.blank .big small,.bal:disabled svg{visibility:hidden}.big:disabled,.bal:disabled{color:inherit;cursor:default}
+.bal{display:flex;align-items:center;gap:10px;width:100%;height:54px;padding:0 20px;text-align:left;font-size:16px}.bal span{flex:1}.bal b{font-size:23px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.bal svg{flex:none;width:8px;height:12px;stroke-width:2.4}
+.bump{animation:bump 1.5s ease-out}@keyframes bump{0%,45%{background:#1742c02e;box-shadow:0 0 0 5px #1742c02e}}
+/* покупка котиться по лінії */
+#stub{position:absolute;z-index:4;left:14px;bottom:7px;height:38px;border-radius:19px;background:var(--k);color:var(--p);display:flex;align-items:center;gap:12px;padding:0 16px;font-weight:700;font-size:16px;white-space:nowrap;pointer-events:none}
+#stub.go1{animation:roll 2.6s ease-in-out forwards}@keyframes roll{0%{opacity:0;transform:translateX(-60px)}12%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateX(150px)}}
+
+/* питання дня: окремий екран, позаду тихий краєвид. Рухаються лише окремі шари, без перемальовування; у прихованій вкладці браузер спиняє їх сам */
+#ask{position:fixed;inset:0;z-index:4;background:var(--p);overflow:hidden;transition:opacity .7s ease-out,transform .7s ease-out}#ask.bye{opacity:0;transform:translateY(-5%);pointer-events:none}
+#askc{position:relative;z-index:2;max-width:492px;margin:auto;padding:max(calc(5dvh + 14px),env(safe-area-inset-top)) 0 0;height:100%}
+#askf{padding:clamp(20px,5dvh,44px) 30px clamp(18px,4dvh,34px)}#askf h1{font-size:min(12vw,54px);line-height:1.04;letter-spacing:-.03em}
+#askg{display:flex;gap:12px;padding:20px 24px 24px}#askg button{flex:1;min-height:58px;border:2.5px solid;border-radius:14px;font-weight:700;font-size:18px;background:var(--p)}#askt{background:var(--k)!important;color:var(--p);border-color:var(--k)!important}
+#askx{display:block;margin:8px 0 0 24px;padding:0 6px;font-size:15px}
+#ask>svg.rw{position:absolute;inset:0;margin:auto;max-width:492px;width:100%;height:100%;z-index:1;overflow:visible}#askp{stroke-width:5;stroke-dasharray:1;animation:road 7s ease-in-out both}@keyframes road{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#land{--g:clamp(140px,24dvh,220px);position:absolute;left:0;right:0;bottom:0;height:200px;max-width:492px;margin:auto}#land::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:0;height:30px;background:var(--k)}#land svg{position:absolute;overflow:visible}
+.ln0{width:112px;right:15%;bottom:calc(var(--g)*.64);animation:rise 16s ease-out both}@keyframes rise{from{transform:translateY(120px)}}
+.ln1{width:88px;left:7%;bottom:calc(var(--g) + 26px);animation:sail 48s ease-in-out infinite alternate}.ln2{width:80px;right:4%;bottom:calc(var(--g) + 58px);animation:sail 64s ease-in-out infinite alternate-reverse}@keyframes sail{from{transform:translateX(-34px)}to{transform:translateX(46px)}}
+.ln3{width:54px;left:31%;bottom:calc(var(--g) + 8px);stroke-width:2;animation:fly 42s ease-in-out infinite alternate}@keyframes fly{from{transform:translate(-26px,26px)}50%{transform:translate(14px,-4px)}to{transform:translate(58px,14px)}}
+.ln4{left:0;bottom:29px;width:100%;height:var(--g)}
+.ln5{width:74px;height:62.6px;left:44%;bottom:29px;stroke-width:2.2;animation:ride 44s linear 5s infinite backwards}@keyframes ride{from{transform:translateX(340px)}to{transform:translateX(-340px)}}
+@media(max-height:560px){.ln1,.ln2,.ln3{display:none}}
+/* вікно з мікрофоном на цьому екрані: питання ховається, краєвид лишається */
+.asking dialog::backdrop{background:none}.asking:has(dialog[open]) #askc,.asking:has(dialog[open]) .rw{visibility:hidden}
+main,footer{transition:opacity .3s}.veil main,.veil footer{opacity:0}
+.drawn path{stroke-dasharray:1;animation:road 1.2s ease-out both}
+
+/* справа */
+.jr{display:flex;align-items:center;margin:0 6px;background:var(--p);touch-action:pan-y;position:relative}
+.mv{z-index:1;user-select:none}.bk{transition:transform .16s ease-out}
+.un{position:absolute;right:6px;width:124px;display:flex}.un.rt{right:auto;left:6px}.fl .un{padding-bottom:5px}.un button{flex:1;padding:0 4px;background:var(--k);color:var(--p);font-weight:700;font-size:16px;line-height:1.1}.un:not(.rt) button{background:var(--p);color:var(--k);border:2.5px solid}
+.ck{flex:none;width:46px;min-height:50px;display:grid;place-items:center;padding-left:6px}.ck b{width:24px;height:24px;border-radius:50%;border:2.5px solid;display:grid;place-items:center}
+i.ck::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--k)}
+.jr[data-on=true] .ck b{background:var(--k)}.jr[data-on=true] .ck b::after{content:"";width:9px;height:5px;margin-top:-3px;border:solid var(--p);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
+.tx{flex:1;display:flex;align-items:center;gap:9px;min-height:50px;padding:5px 10px 7px 0;text-align:left;font-size:15.5px;line-height:1.18;font-weight:700}
+.tx span{flex:1;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.tx time{flex:none;font-size:14px}
+.sc{flex:none;width:44px;height:37px;stroke-width:2.6}
+.jr[data-on=true]{isolation:isolate}.jr[data-on=true]::before{content:"";position:absolute;z-index:-1;inset:3px 2px 7px;border-radius:12px;background:#dbe3f7}.jr[data-on=true] .ck,.jr[data-on=true] .tx{min-height:47px}
+.jr[data-on=true] .tx{font-weight:500}.st{flex:none;margin:0 2px 2px 4px;border:2.5px solid;border-radius:6px;padding:1px 6px;font-style:normal;font-weight:800;font-size:13px;line-height:17px;letter-spacing:.05em;transform:rotate(-9deg)}.hit .st{animation:hit .28s ease-in}@keyframes hit{from{transform:rotate(-22deg) scale(2.2);opacity:0}}
+.jr[data-on=true] .tx span{text-decoration:line-through;text-decoration-thickness:2px}
+#jobs .now .jr{min-height:104px}#jobs .now .ck{position:absolute;z-index:1;left:0;bottom:6px;min-height:56px}#jobs .now .ck b{width:30px;height:30px}
+#jobs .now .tx{display:block;min-height:104px;padding:11px 112px 13px 52px;font-size:18px}#jobs .now .tx span{-webkit-line-clamp:5;margin-top:7px}#jobs .now .lng{font-size:16px}
+#jobs .now time{display:inline-block;font-size:15px;line-height:22px;background:var(--k);color:var(--p);border-radius:7px;padding:0 9px}
+#jobs .now .sc{position:absolute;right:10px;bottom:1px;width:100px;height:84.6px;stroke-width:1.8}
+/* щоденне нагадування: тихіше за справу */
+.rec .tx{font-weight:500;min-height:46px}.rec .ck{min-height:46px}.rec .ck b{width:20px;height:20px;border-width:2px}.lp{flex:none;width:20px;height:20px;margin:0 12px;stroke-width:2}
+.none{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 20px 16px;font-size:18px;font-weight:700;line-height:1.25}.none p{flex:1 1 150px;margin:0}.none .sc{order:2;width:92px;height:78px;stroke-width:1.8;margin-bottom:-12px}.none button{order:3;flex:1 0 100%;text-align:left;text-decoration:underline;font-weight:800}
+
+/* далі: дні після сьогодні */
+#next h3{margin:22px 6px 0;font-size:22px}#next p{margin:12px 6px 0;font-size:15px;font-weight:700}#next,#hidn{overflow-x:clip;position:relative}#next .un{padding:0}
+.nx{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:8px 6px;background:var(--p);text-align:left;font-size:17px;line-height:1.2;border-bottom:1.5px solid var(--t)}.nx span{flex:1;overflow-wrap:anywhere}.nx time{flex:none;font-size:15px;font-weight:700}#next .nx[data-o]{font-size:15.5px;touch-action:pan-y;position:relative}#next .all{font-weight:800;text-decoration:underline;border:0}#hidn .nx{font-size:15px;margin-top:14px}
+
+footer{grid-row:3;background:var(--p);border-top:2px solid;padding:0 14px env(safe-area-inset-bottom)}
+nav{display:grid;grid-template-columns:1fr 54px 54px;gap:8px;align-items:center;max-width:460px;margin:auto;min-height:62px}
+nav a{color:inherit;text-decoration:none;min-height:48px;display:grid;align-items:center;justify-self:start;padding:0 6px;font-size:16px;font-weight:700}
+nav a[aria-current]{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:7px}
+nav button,.say{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2.5px solid var(--k);background:var(--p)}nav svg,.say svg{width:25px;height:25px;stroke-width:2.1}#mic,.say{background:var(--k);color:var(--p)}
+
+/* тиждень */
+.pg{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;margin:-4px 0 6px;text-align:center}
+.pg h1{font-size:21px}.pg button{min-height:48px;display:grid;place-items:center}.pg button[hidden]{display:grid!important;visibility:hidden}.pg svg{width:12px;height:20px;stroke-width:3.4}
+.hd{padding:14px 0 12px}.hd>p{margin:0 20px}.sp{font-weight:800;font-size:clamp(50px,16vw,72px);line-height:1;letter-spacing:-.05em;white-space:nowrap}.sp small{font-size:.5em}
+.m,.lim{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) 78px 12px;gap:9px;padding:0 18px 0 16px;align-items:center;text-align:left}
+.lim{font-size:14px;margin-top:8px}.lim span{grid-column:2;width:max-content;margin-left:clamp(0px,calc(var(--p2) - var(--w)/2),calc(100% - var(--w)))}
+.m{min-height:52px;padding-bottom:4px}.m strong{font-size:17px;font-weight:800;letter-spacing:-.02em}.m .a{text-align:right;white-space:nowrap}
+.now .m strong:first-child{background:var(--k);color:var(--p);border-radius:7px;padding:3px 0;text-align:center}
+.s{align-self:stretch;position:relative;display:flex;align-items:center}.s.ln::after{content:"";position:absolute;top:0;bottom:-4px;left:var(--p2);border-left:2.5px dotted}
+.s i{height:20px;background:var(--k)}.s i+i{border:2px solid;background:repeating-linear-gradient(135deg,var(--k) 0 2px,var(--p) 2px 6px)}
+.s .far{border-right:0;-webkit-mask:linear-gradient(90deg,#000 70%,#0000);mask:linear-gradient(90deg,#000 70%,#0000)}
+.day.o .a{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}.day.z .a{font-weight:500}
+.m svg{width:12px;stroke-width:2.2;transition:transform .2s}.m[aria-expanded=true] svg{transform:rotate(180deg)}
+.in{padding:0 20px 14px}.in ul{list-style:none;margin:0;padding:0}.in li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;font-size:16px;border-top:1.5px solid var(--t)}.in li b,.buy strong{font-weight:700;white-space:nowrap}
+.in time{font-size:15px}.in p{display:flex;justify-content:space-between;margin:0;padding:10px 0 0;border-top:2.5px solid;font-weight:800}
+
+/* рев'ю: окремий екран, як питання дня */
+#rev{position:fixed;inset:0;z-index:4;background:var(--p);overflow-y:auto;overflow-x:clip;padding:max(10px,env(safe-area-inset-top)) 14px max(40px,env(safe-area-inset-bottom));transition:opacity .7s ease-out,transform .7s ease-out}#rev.bye{opacity:0;transform:translateY(-5%);pointer-events:none}
+#revc{display:flex;align-items:center;justify-content:space-between;max-width:460px;margin:0 auto 4px;padding:0 6px}#revc h1{font-size:28px;letter-spacing:-.02em}#revc h1:focus{outline:none}#revx{font-size:15px;padding:0 6px}
+#revb{max-width:460px;margin:auto}#revb p{margin:0;font-size:14px}#revb .way+.way,#revb .rno+.way{margin-top:34px}.rno{padding:0 8px}
+.rtop{padding:16px 22px 18px}.rtop h2{font-size:23px;line-height:1.18;letter-spacing:-.02em;margin-top:5px}
+.rch{padding:14px 16px 16px}.rch>p{padding:0 4px}.vc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:2px 0 4px}.vc button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:178px;border-radius:10px}.vc b{font-size:12.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;margin-bottom:3px}
+.vc i{display:block;width:22px;background:var(--k);border-radius:4px 4px 0 0;overflow:hidden}.vc u{display:block;border:2px solid;background:var(--p);border-radius:4px 4px 0 0}.vc em{align-self:stretch;text-align:center;font-style:normal;font-size:14px;border-top:2px solid;padding-top:3px;line-height:18px}.vc s{width:28px;height:28px;margin:6px 0 2px;border-radius:50%;background:var(--k);color:var(--p);text-decoration:none;font-weight:800;font-size:15px;line-height:28px;text-align:center}.vc s.no{width:6px;height:6px;margin:17px 0 13px}.vc [aria-pressed=true]{background:#dbe3f7}.vc [aria-pressed=true] em{font-weight:800}
+#revb .fact{padding:10px 4px 0;font-size:16px;font-weight:700;line-height:1.25}
+.rday{padding:14px 20px 12px}.rday h3{font-size:18px}.rday .in{padding:6px 0 0}.dl{list-style:none;margin:6px 0 0;padding:0}.dl li{position:relative;padding:3px 0 3px 21px;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}.dl li::before{content:"";position:absolute;left:1px;top:8px;width:9px;height:5px;border:solid;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
+.lf{padding:12px 20px 16px}.lf h3{display:flex;align-items:center;gap:9px;font-size:18px;margin-bottom:6px}.lf h3 b{margin-left:auto;font-size:20px}.lf .lp{margin:0;width:18px;height:18px}.lf>p{margin-top:6px!important}.lf button{text-decoration:underline;font-weight:700;font-size:15px}
+.rl{display:flex;justify-content:space-between;align-items:baseline;gap:0 12px;padding:4px 0;font-size:16px;line-height:1.25}.rl span{flex:1;overflow-wrap:anywhere}.rl b{font-weight:800;white-space:nowrap}.br{display:block;height:8px;background:var(--k);border-radius:0 4px 4px 0;margin:0 0 6px}
+.lo ul{list-style:none;margin:0;padding:0}.lo li{position:relative;display:flex;gap:9px;align-items:baseline;font-size:15.5px;line-height:1.25;padding:3px 0 3px 21px}.lo li span{flex:1;overflow-wrap:anywhere}.lo li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border:2px solid;border-radius:50%}.lo time{flex:none;font-size:14px;font-weight:700}
+.cal{padding:12px 14px 16px}.cal>p{padding:0 6px 8px}.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.cg b{font-size:13px;font-weight:500;padding-bottom:4px}.cg button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2px 0}.cg i{width:36px;height:36px;display:grid;place-items:center}.cg i::before{content:"";width:var(--r);height:var(--r);border-radius:50%;background:var(--k)}.cg em{font-style:normal;font-size:12px;line-height:14px}.cg .tdy em{font-weight:800;text-decoration:underline;text-decoration-thickness:2px}.cg button:disabled{color:inherit;cursor:default}.cg [aria-pressed=true] i{outline:2.5px solid;outline-offset:-1px;border-radius:50%}.cg [aria-pressed=true] em{font-weight:800}
+
+/* вікна */
+dialog{border:0;margin:auto auto 0;width:100%;max-width:492px;max-height:92dvh;overflow-y:auto;padding:22px 20px max(14px,env(safe-area-inset-bottom));background:var(--p);color:var(--k)}
+dialog::backdrop{background:#0b1f5cb0}dialog h2{margin:0 0 12px;font-size:26px;overflow-wrap:anywhere}dialog h2:focus{outline:none}
+/* вікно з полями стоїть угорі, щоб клавіатура телефона його не закрила */
+dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14px}
+.buy{list-style:none;margin:0;padding:0}.buy li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:12px 0;border-top:1.5px solid var(--t);font-size:17px}.buy time{font-size:15px}.buy span{overflow-wrap:anywhere}
+.bk1{text-decoration:underline;font-weight:800}
+.ch{display:flex;flex-wrap:wrap;gap:8px}.ch button{flex:1 1 auto;min-height:48px;border:2.5px solid;border-radius:12px;font-weight:700;padding:0 8px}.ch.col{flex-direction:column}
+.mny{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:8px 12px;align-items:center;font-size:18px}
+.mny output,.mny input{font-weight:800;font-size:23px;letter-spacing:-.02em;text-align:right;min-height:50px;width:100%;padding:0 12px;border:2.5px solid transparent;border-radius:10px}.mny output{display:grid;align-items:center}.mny input{border-color:var(--k);background:#fff}.mny input::placeholder{color:#1742c0a0}.mny input[aria-invalid=true]{border-style:dashed;border-width:4px}
+#bh{margin:10px 0 0;font-size:15px;font-weight:700}#bh:empty{display:none}.why{margin:12px 0 0;font-size:15px}
+#say{display:block;width:100%;min-height:112px;padding:10px 12px;border:2.5px solid;border-radius:12px;background:#fff;font-size:18px;line-height:1.35;resize:none}#say::placeholder{color:#1742c0a0}
+.tl{display:flex;align-items:center;gap:12px;margin-top:12px}.tl p{flex:1;margin:0;font-size:15px}.say{flex:none}.say.on{animation:hear 1.4s ease-in-out infinite}@keyframes hear{50%{box-shadow:0 0 0 10px #1742c033}}
+.rv{border-top:1.5px solid var(--t);padding:10px 0}.rv>div{display:flex;gap:8px;align-items:center}.rv>div+div{margin-top:8px}
+.rv input,.rv select{min-height:46px;border:2px solid;border-radius:10px;background:#fff;font-size:16px;font-weight:700;padding:0 8px}.rv .rt,.rv select,.rv label{flex:1}.rv .rh{flex:0 0 116px}.rv label{display:flex;align-items:center;gap:10px}.rv p{margin:6px 0 0;font-size:15px}.gd{margin:18px 0 6px;font-size:19px}.od p{flex:1;margin:0;font-size:16px;overflow-wrap:anywhere}
+.rv button{flex:none;width:44px;display:grid;place-items:center}.rv button svg{width:18px;height:18px;stroke-width:2.6}.rv .was{width:auto;padding:0 10px;border:2.5px solid;border-radius:10px;font-weight:700}
+/* перенести */
+.mvt{margin:-4px 0 0;font-size:16px;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.mvh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 7px}.mvh label{font-size:18px;font-weight:800}.mvh input{min-height:44px;border:2.5px solid;border-radius:10px;background:#fff;font-size:16px;font-weight:700;padding:0 10px}
+.pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pk button{min-height:44px;border:2px solid;border-radius:10px;font-size:15px;font-weight:700;white-space:nowrap}#mdd button{font-size:14px}.pk.h5{grid-template-columns:repeat(5,minmax(0,1fr))}.pk.mins{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2.3fr);margin-top:12px}.pk [aria-pressed=true]{background:var(--k);color:var(--p)}#mw{margin:10px 0 0;font-size:15px;font-weight:700;min-height:21px}#mw+.go{margin-top:8px}
+.src{margin-top:16px;border-top:1.5px solid var(--t);padding-top:6px}.src summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}.src p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.go,.open,.del{display:grid;place-items:center;width:100%;min-height:54px;margin-top:14px;border:2.5px solid var(--k);border-radius:12px;font-weight:700;font-size:18px;text-decoration:none;color:inherit}.go{background:var(--k);color:var(--p)}.go:disabled{opacity:.45}.del,.open{margin-top:10px}
+.x{width:100%;margin-top:8px;font-weight:700}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:460px;margin:auto;background:var(--k);color:var(--p);border:2px solid var(--p);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;font-weight:700;z-index:5}#toast button{text-decoration:underline;font-weight:800}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#ask *,.drawn path{animation:none!important}#stub.go1,.bump,.say.on,.hit .st{animation:none}}
+
+/* вхід і налаштування */
+#gate{position:fixed;inset:0;z-index:20;background:var(--p);display:grid;align-items:center;padding:24px;overflow-y:auto}#gatef{width:100%;max-width:400px;margin:auto;border:5px solid;border-radius:22px;padding:28px 24px 22px}#gate h1{font-size:44px;letter-spacing:-.03em}#gate p{font-size:18px;margin:12px 0 4px}#gate .er{font-weight:700;font-size:16px}#gc{width:100%;min-height:62px;margin-top:12px;border:2.5px solid;border-radius:12px;background:#fff;font-size:32px;font-weight:800;letter-spacing:.22em;text-align:center}
+#hint{display:flex;align-items:center;border:2.5px solid;border-radius:14px;margin:0 0 12px}#hint button:first-child{flex:1;text-align:left;font-weight:700;font-size:15px;line-height:1.2;padding:8px 4px 8px 14px}.hx{width:48px;display:grid;place-items:center}.hx svg{width:14px;height:14px;stroke-width:2.6}
+#set h3{font-size:19px;margin:18px 0 4px}#set h2:focus{outline:none}#set p{font-size:16px}.nt{font-weight:700}.sw{display:flex;align-items:center;gap:14px;min-height:52px;border-top:1.5px solid var(--t);font-size:17px;line-height:1.2;cursor:pointer}.sw span{flex:1}.sw input{appearance:none;flex:none;width:50px;height:30px;margin:0;border:2.5px solid;border-radius:16px;background:var(--p);position:relative;cursor:pointer}.sw input::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:var(--k);transition:transform .15s}.sw input:checked{background:var(--k)}.sw input:checked::after{background:var(--p);transform:translateX(20px)}
+</style></head><body>
+<header id="proto" hidden><div><span>Це приклад</span><button data-exs="1">Інший</button><button id="real">До справжніх</button></div></header>
+<main>
+<div id="msg" role="status" hidden><p></p><button id="again">Спробувати ще раз</button></div>
+<section id="p-today">
+ <div id="hint" hidden></div>
+ <div class="way" id="way"><svg class="line" id="line" aria-hidden="true"></svg>
+  <div class="nm"><b id="nm"></b></div>
+  <div class="fl" id="hero"><h1 id="hh">Доступно<br>сьогодні</h1><div id="sunw"></div><button class="big" id="big"><span id="sum" aria-live="polite"></span><small>₴</small></button><p id="sp1"><span id="spent"></span><svg id="spchev" viewBox="0 0 8 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg></p><div id="stub" hidden><span></span><span></span></div></div>
+  <div class="fl"><button class="bal" id="balb"><span>Загальний баланс</span><b id="bal"></b><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg></button></div>
+  <div id="jobs" role="group" aria-label="План на сьогодні"></div>
+ </div>
+ <div id="next"></div>
+ <div id="hidn"></div>
+</section>
+<section id="p-week" hidden>
+ <div class="pg"><button id="wprev" aria-label="Попередні сім днів"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2l-8 8 8 8"/></svg></button><h1 id="wh" aria-live="polite"></h1><button id="wnext" aria-label="Наступні сім днів"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
+ <div class="way" id="wway"><svg class="line" id="wline" aria-hidden="true"></svg>
+  <div class="fl hd"><p>Витрачено</p><p class="sp" id="ws"></p><div class="lim" id="lim"><span></span></div></div>
+  <div id="wk"></div>
+ </div>
+</section>
+<div id="ft"><span id="src"></span><button id="setb">Налаштування</button></div>
+</main>
+<footer><nav aria-label="Екрани"><a href="#today">Сьогодні</a><button id="mic" aria-label="Наговорити справи"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/></svg></button><button id="pen" aria-label="Написати справи"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5L17.5 10"/></svg></button></nav></footer>
+<div id="ask" role="region" aria-labelledby="askq" hidden><div id="land" aria-hidden="true"></div><svg class="rw" aria-hidden="true"><path id="askp" pathLength="1"/></svg><div id="askc"><div id="askf"><h1 id="askq">Що сьогодні<br>в планах?</h1></div><div id="askg"><button id="askt">Наговорити</button><button id="askw">Написати</button></div><button id="askx">Пропустити</button></div></div>
+<div id="rev" role="region" aria-labelledby="revh" hidden><div id="revc"><h1 id="revh" tabindex="-1">Рев'ю</h1><button id="revx">Закрити</button></div><div id="revb"></div></div>
+<div id="toast" role="status" hidden><span></span><button data-undo="1">Скасувати</button></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="gate"><div id="gatef"></div></div>
+<dialog id="set" aria-labelledby="seth"></dialog>
+<script src="config.js"></script><script src="demo.js"></script><script src="bridge.js"></script><script src="art.js"></script><script src="app.js"></script><script src="shell.js"></script>
+</body></html>
