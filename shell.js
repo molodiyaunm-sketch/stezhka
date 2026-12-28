@@ -46,5 +46,10 @@ document.addEventListener('click',async e=>{if(e.target===D){D.close();return}co
  else if(s==='test'){note='Надсилаю…';paint();S.call('push_test').then(()=>{note='Надіслано. Якщо не прийшло, перевір сповіщення в налаштуваннях телефона.'},()=>{note='Не надіслалось. Спробуй вимкнути й увімкнути сповіщення.'}).then(paint)}
  else if(s==='install'){const i=install;install=null;i.prompt();paint()}else if(s==='out')S.out();else if(s==='outall')S.out(true)},true);
 D.addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;const v=e.target.checked;S.info().prefs[k]=v;S.call('prefs',{[k]:v}).then(r=>{S.info().prefs=r.prefs},()=>{S.info().prefs[k]=!v;note='Не збереглось. Спробуй ще раз.'}).then(paint)});
-door();begin();
+/* нова версія підхоплюється сама: питаю сторінку, коли застосунок відкрили або повернулись до нього */
+const V=x=>(x.match(/shell\.js\?v=(\w+)/)||[])[1],mineV=V(document.documentElement.innerHTML);let seenV=0;
+async function fresh(){if(!mineV||document.hidden||Date.now()-seenV<3e5)return;seenV=Date.now();
+ try{const v=V(await(await fetch('./index.html',{cache:'no-cache'})).text());if(!v||v===mineV||document.querySelector('dialog[open]')||sessionStorage.getItem('stezhka-v')===v)return;sessionStorage.setItem('stezhka-v',v);location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',fresh);
+door();begin();setTimeout(fresh,4000);
 }

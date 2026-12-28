@@ -147,6 +147,8 @@ dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14p
 .mvt{margin:-4px 0 0;font-size:16px;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.mvh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 7px}.mvh label{font-size:18px;font-weight:800}.mvh input{min-height:44px;border:2.5px solid;border-radius:10px;background:#fff;font-size:16px;font-weight:700;padding:0 10px}
 .pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pk button{min-height:44px;border:2px solid;border-radius:10px;font-size:15px;font-weight:700;white-space:nowrap}#mdd button{font-size:14px}.pk.h5{grid-template-columns:repeat(5,minmax(0,1fr))}.pk.mins{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2.3fr);margin-top:12px}.pk [aria-pressed=true]{background:var(--k);color:var(--p)}#mw{margin:10px 0 0;font-size:15px;font-weight:700;min-height:21px}#mw+.go{margin-top:8px}
 .src{margin-top:16px;border-top:1.5px solid var(--t);padding-top:6px}.src summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}.src p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.in small{font-size:14px;font-weight:500}.hnd{text-align:left;min-height:32px;margin:-5px 0;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}.hnd small{display:inline-block;text-decoration:none}
+.pk.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}.mny.pf{margin-top:14px;grid-template-columns:auto minmax(0,1fr)}.pf label{font-weight:800}#xt,#xd{font-size:17px;text-align:left}#say.sm{min-height:76px}#xs{margin:12px 0 0;font-size:16px;font-weight:700}#xs:empty,#xw:empty{display:none}#xw{margin:10px 0 0;font-size:15px;font-weight:700}
 .go,.open,.del{display:grid;place-items:center;width:100%;min-height:54px;margin-top:14px;border:2.5px solid var(--k);border-radius:12px;font-weight:700;font-size:18px;text-decoration:none;color:inherit}.go{background:var(--k);color:var(--p)}.go:disabled{opacity:.45}.del,.open{margin-top:10px}
 .x{width:100%;margin-top:8px;font-weight:700}
 #toast{position:fixed;left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));max-width:460px;margin:auto;background:var(--k);color:var(--p);border:2px solid var(--p);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;font-weight:700;z-index:5}#toast button{text-decoration:underline;font-weight:800}
@@ -177,6 +179,7 @@ dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14p
   <div class="fl hd"><p>Витрачено</p><p class="sp" id="ws"></p><div class="lim" id="lim"><span></span></div></div>
   <div id="wk"></div>
  </div>
+ <button class="del" id="payw" data-pay="1" hidden>Записати витрату</button>
 </section>
 <div id="ft"><span id="src"></span><button id="setb">Налаштування</button></div>
 </main>
@@ -187,5 +190,5 @@ dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14p
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="gate"><div id="gatef"></div></div>
 <dialog id="set" aria-labelledby="seth"></dialog>
-<script src="config.js"></script><script src="demo.js"></script><script src="bridge.js"></script><script src="art.js"></script><script src="app.js"></script><script src="shell.js"></script>
+<script src="config.js?v=9f55c354b3"></script><script src="demo.js?v=9f55c354b3"></script><script src="bridge.js?v=9f55c354b3"></script><script src="art.js?v=9f55c354b3"></script><script src="app.js?v=9f55c354b3"></script><script src="shell.js?v=9f55c354b3"></script>
 </body></html>

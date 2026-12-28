@@ -35,11 +35,11 @@ function readDoc(p){
  const ops=d.operations_last_14_days.filter(o=>num(o.amount)&&/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(o.date)).map(o=>({...o,t:stamp(o.date),w:String(o.description||'Покупка')})).sort((x,y)=>y.t-x.t);
  const buy=ops.map(o=>o.amount<0&&o.category!=='Між своїми'?{...o,v:-o.amount}:null),name=s=>s.replace(/^Скасування\.\s*/i,'').trim().toLowerCase();
  ops.forEach((o,i)=>{if(!(o.amount>0)||(o.category!=='Повернення'&&!/^Скасування/i.test(o.w)))return;
-  const same=k=>buy[k]&&k>i&&name(buy[k].w)===name(o.w),ks=ops.map((_,k)=>k),k=ks.find(k=>same(k)&&Math.abs(buy[k].v-o.amount)<.005)??ks.find(k=>same(k)&&buy[k].v>o.amount);
+  const same=k=>buy[k]&&!buy[k].hand&&k>i&&name(buy[k].w)===name(o.w),ks=ops.map((_,k)=>k),k=ks.find(k=>same(k)&&Math.abs(buy[k].v-o.amount)<.005)??ks.find(k=>same(k)&&buy[k].v>o.amount);
   if(k!==undefined)buy[k].v-=o.amount});
- const by={};buy.filter(o=>o&&o.v>.005).reverse().forEach(o=>(by[o.date.slice(0,10)]??=[]).push([o.date.slice(11,16),o.w,Math.round(o.v*100)/100,String(o.category||'')]));
+ const by={};buy.filter(o=>o&&o.v>.005).reverse().forEach(o=>(by[o.date.slice(0,10)]??=[]).push([o.hand&&o.date.slice(11,16)==='00:00'?'':o.date.slice(11,16),o.w,Math.round(o.v*100)/100,String(o.category||''),...(typeof o.hand==='string'?[{id:o.hand,pot:o.pot==='privat'?'priv':'cash'}]:[])]));
  const key=d.updated_at.slice(0,10);
- return{at:d.updated_at,key,ok:d.monobank_ok!==false,white:b.white,jar:num(b.jar)?b.jar:0,priv:b.privat,cash:b.cash,limit:c.daily_limit,spent:c.spent_today,by,from:/^\d{4}-\d\d-\d\d$/.test(d.from)?d.from:'',lims:d.days&&typeof d.days==='object'?d.days:{}}}
+ return{at:d.updated_at,key,ok:d.monobank_ok!==false,white:b.white,jar:num(b.jar)?b.jar:0,priv:b.privat,cash:b.cash,limit:c.daily_limit,spent:c.spent_today,by,mat:num(d.manual?.at)?d.manual.at:0,est:String(d.manual?.est||''),from:/^\d{4}-\d\d-\d\d$/.test(d.from)?d.from:'',lims:d.days&&typeof d.days==='object'?d.days:{}}}
 const fresh=()=>L.key===today(),demo=()=>mode==='demo',known=()=>demo()||!!L;
 /* різниця між сумою бота за день і списком операцій: показую рядком, а не ховаю */
 const gap=()=>{if(demo())return 0;const x=Math.round((L.spent-sumOf(L.by[L.key]||[]))*100)/100;return Math.abs(x)<1?0:x};
@@ -60,8 +60,8 @@ let allNext=false,hitId=null,aim=true;
 function draw(){if(!demo())P=R.map(seen);
  const ok=known(),l=left();$('big').disabled=$('balb').disabled=!ok;
  $('big').setAttribute('aria-label',l===null?'Доступно сьогодні: ще невідомо':`Доступно сьогодні ${uah(l)}. Показати витрати за тиждень`);
- $('balb').setAttribute('aria-label',ok?`Загальний баланс ${uah(total())}. ${demo()?'Вписати Приват і готівку':'Показати, де скільки'}`:'Загальний баланс: ще невідомо');if($('mb')&&ok)$('mb').textContent=exact(card());
- $('proto').hidden=!demo();$('src').textContent=demo()||window.STEZHKA.demo?'Суми й справи вигадані':L?`Суми оновлено ${fresh()?'':dm(new Date(L.key+'T12:00'))+' '}о ${L.at.slice(11,16)}`:'';
+ $('balb').setAttribute('aria-label',ok?`Загальний баланс ${uah(total())}. ${mine()?'Вписати Приват і готівку':'Показати, де скільки'}`:'Загальний баланс: ще невідомо');if($('mb')&&ok)$('mb').textContent=exact(card());
+ $('proto').hidden=!demo();$('src').textContent=demo()||window.STEZHKA.demo?'Суми й справи вигадані':L?`Суми оновлено ${fresh()?'':dm(new Date(L.key+'T12:00'))+' '}о ${L.at.slice(11,16)}${L.est==='calc'?'. Приват і готівку враховано, бот ще уточнить суму на день':L.est?'. Суму на день із новими Приватом і готівкою бот ще перерахує':''}`:'';
  $('nm').textContent=dn(new Date());$('spchev').hidden=!ok;$('spent').textContent=l===null?'':`Витрачено ${n(spent())} із ${uah(Math.max(0,lim()))}`;
  const T=today(),o=j=>(j.h?'0'+j.h:'1')+String(j.made||0).padStart(15,'0'),by=(f)=>(a,b)=>f(a)<f(b)?-1:f(a)>f(b)?1:0,all=jobs(),now=all.filter(j=>j.day===T||(j.day<T&&!j.d)).sort(by(o)),nx=all.filter(j=>j.day>T&&!j.d&&!j.rec&&!j.series).sort(by(j=>j.day+(j.h||'99')));
  revTo();askTo();if(dbOk||demo())document.body.classList.remove('veil');
@@ -85,7 +85,9 @@ function path(){document.querySelectorAll('#revb .way').forEach(w=>ART.snake(w,w
    Справжні: сума на день відома лише для сьогодні, тож лінія й червоне лише там, а довжина смужок порівнює дні між собою */
 const sumOf=l=>l.reduce((a,z)=>a+z[2],0),dm=d=>d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'}),LINE=66.6,weeks=()=>demo()?WEEKS.length:L?.from?Math.max(1,Math.min(18,Math.floor((Date.parse(L.key)-Date.parse(L.from))/864e5+1)/7|0)):2;
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hand=(z,k)=>z[4]?`<button class="hnd" data-xo="${esc(z[4].id)}" data-xk="${k}">${esc(z[1])} <small>вписано, ${POT[z[4].pot].toLowerCase()}</small></button>`:`<span>${esc(z[1])}</span>`;
 function week(){
+ $('payw').hidden=!window.STEZHKA||demo()||!known();
  const ok=known();document.querySelector('.pg').hidden=$('wway').hidden=!ok;if(!ok)return;
  const base=demo()?new Date():new Date(L.key+'T12:00'),at=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d},from=at(-W*7-6),to=at(-W*7),live=!demo();
  const l=[0,1,2,3,4,5,6].map(i=>{const d=at(i-6-W*7),now=!W&&i===6,x=live?L.by[iso(d)]||[]:W?WEEKS[W][i]:now?S.buy:WEEKS[0][i];return{d,x,now:now&&(!live||fresh()),last:now,s:now?spent():sumOf(x),A:now?Math.max(0,lim()):live?num(L.lims[iso(d)]?.limit)?Math.max(0,L.lims[iso(d)].limit):null:PAST}});
@@ -99,7 +101,7 @@ function week(){
   const one=A===null?s/max*100:live?Math.min(s,A)/max*100:Math.min(1,s/B)*LINE,two=over>0?live?over/max*100:Math.min(100-LINE,over/B*LINE):0;
   const cells=`<strong>${esc(dn(d,'short'))}</strong><span class="s${A===null?'':' ln'}" style="--p2:${P||0}%">${one>0?`<i style="width:${one}%"></i>`:s>0?'<i style="width:0"></i>':''}${two?`<i${far?' class="far"':''} style="width:${two}%"></i>`:''}</span><strong class="a">${uah(s)}</strong>`;
   const say=`${dn(d)}, ${dm(d)}: ${uah(s)}${over>0?`, понад суму ${uah(over)}`:''}`;
-  return `<div class="fl day${over>0?' o':''}${s?'':' z'}${now?' now':''}">${rows?`<button class="m" data-d="${i}" aria-label="${esc(say)}" aria-expanded="${on}" aria-controls="dd${i}">${cells}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button><div class="in" id="dd${i}"${on?'':' hidden'}><ul>${[...x].reverse().map(z=>`<li><time>${esc(z[0])}</time><span>${esc(z[1])}</span><b>−${exact(z[2])}${N}₴</b></li>`).join('')}${g}</ul>${over>0?`<p><span>Понад суму</span><span>${exact(over)}${N}₴</span></p>`:''}</div>`:`<div class="m">${cells}</div>`}</div>`}).reverse().join('');
+  return `<div class="fl day${over>0?' o':''}${s?'':' z'}${now?' now':''}">${rows?`<button class="m" data-d="${i}" aria-label="${esc(say)}" aria-expanded="${on}" aria-controls="dd${i}">${cells}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button><div class="in" id="dd${i}"${on?'':' hidden'}><ul>${[...x].reverse().map(z=>`<li><time>${esc(z[0])}</time>${hand(z,iso(d))}<b>−${exact(z[2])}${N}₴</b></li>`).join('')}${g}</ul>${over>0?`<p><span>Понад суму</span><span>${exact(over)}${N}₴</span></p>`:''}</div>`:`<div class="m">${cells}</div>`}</div>`}).reverse().join('');
 }
 /* відкритий лише один день; рядок під пальцем лишається на місці */
 function tapDay(b){const i=+b.dataset.d,M=document.querySelector('main'),y=b.getBoundingClientRect().top;openDay=openDay===i?null:i;
@@ -236,7 +238,7 @@ function analysis([k,off]){const[a,b]=span(k,off),T=today(),wk=k==='w',c=cash(a,
   h+=`<div class="fl rch"><p>Витрати за день, ₴${c?.have.some(x=>x.A!==null&&x.s>x.A)?'. Контур: понад ліміт':''}</p><div class="vc">${days.map(d=>{const x=c?.days.find(q=>q.d===d),v=x?.ok?x.s:null,y=v===null?0:Math.max(v>0?3:0,v/max*92),o=v!==null&&x.A!==null&&v>x.A?(v-x.A)/max*92:0,m=on(d).length;
    return`<button${pick(d)} aria-label="${esc(dn(kd(d)))}: ${v===null?'витрат не видно':uah(v)}${o?', понад ліміт':''}${ok?`, зроблено ${nSpr(m)}`:''}"><b>${v===null?'?':n(v)}</b><i style="height:${Math.round(y)}px">${o?`<u style="height:${Math.round(o)}px"></u>`:''}</i><em>${esc(dn(kd(d),'short').toLowerCase())}</em><s class="${m?'':'no'}">${ok?m||'':''}</s></button>`}).join('')}</div><p>Зроблено справ за день</p>${hd&&hi&&hd.n>1?`<p class="fact">${hd.d===hi.d?`І справ, і витрат найбільше ${win(hd.d)}.`:`Найбільше справ ${win(hd.d)}, найбільше витрат ${win(hi.d)}.`}</p>`:''}</div>`}
  else if(ok)h+=`<div class="fl cal"><p>Зроблено справ за день: що більший кружечок, то більше</p><div class="cg">${['пн','вт','ср','чт','пт','сб','нд'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat((new Date(a+'T12:00Z').getUTCDay()+6)%7)}${days.map(d=>{const m=on(d).length,y=c?.days.find(q=>q.d===d)?.x.length;return`<button${pick(d)}${m||y?'':' disabled'} aria-label="${esc(dm(kd(d)))}: ${m?`зроблено ${nSpr(m)}`:'нічого не відмічено'}"${d===T?' class="tdy"':''}><i style="--r:${m?Math.round(16+18*Math.min(1,(m-1)/Math.max(1,top-1))):5}px"></i><em>${kd(d).getDate()}</em></button>`}).join('')}</div></div>`;
- if(sel){const x=c?.days.find(q=>q.d===sel),m=on(sel),g=!demo()&&sel===L?.key?gapRow():'';h+=`<div class="fl rday"><h3>${esc(dn(kd(sel)))}, ${esc(dm(kd(sel)))}</h3>${m.length?`<ul class="dl">${m.map(j=>`<li><span>${esc(j.t)}</span></li>`).join('')}</ul>`:''}${x?.x.length||g?`<div class="in"><ul>${x.x.map(q=>`<li><time>${esc(q[0])}</time><span>${esc(q[1])}</span><b>−${exact(q[2])}${N}₴</b></li>`).join('')}${g}</ul></div>`:''}${m.length||x?.x.length||g?'':`<p>${x&&!x.ok?'Витрати за цей день застосунок ще не зберігав.':'Покупок і зроблених справ немає.'}</p>`}</div>`}
+ if(sel){const x=c?.days.find(q=>q.d===sel),m=on(sel),g=!demo()&&sel===L?.key?gapRow():'';h+=`<div class="fl rday"><h3>${esc(dn(kd(sel)))}, ${esc(dm(kd(sel)))}</h3>${m.length?`<ul class="dl">${m.map(j=>`<li><span>${esc(j.t)}</span></li>`).join('')}</ul>`:''}${x?.x.length||g?`<div class="in"><ul>${x.x.map(q=>`<li><time>${esc(q[0])}</time><span>${esc(q[1])}${q[4]?` <small>вписано, ${POT[q[4].pot].toLowerCase()}</small>`:''}</span><b>−${exact(q[2])}${N}₴</b></li>`).join('')}${g}</ul></div>`:''}${m.length||x?.x.length||g?'':`<p>${x&&!x.ok?'Витрати за цей день застосунок ще не зберігав.':'Покупок і зроблених справ немає.'}</p>`}</div>`}
  if(some){const lm=c.have.filter(x=>x.A!==null),al=lm.length===c.have.length,over=lm.filter(x=>x.s>x.A);let t='';
   if(al){const s=lm.reduce((q,x)=>q+x.A,0);t=`<div class="rl"><span>Разом денні ліміти</span><b>${uah(s)}</b></div><div class="rl"><span>${over.length?`Понад ліміт, ${nD(over.length)}`:'Понад ліміт'}</span><b>${over.length?uah(over.reduce((q,x)=>q+x.s-x.A,0)):'не було'}</b></div>`}
   else if(wk)t=`${lm.map(x=>`<div class="rl"><span>${esc(dn(kd(x.d)))}, ліміт ${uah(x.A)}</span><b>${uah(x.s)}</b></div>`).join('')}<p>Ліміти ${lm.length?'інших':'цих'} днів ще не збережені, тож порівняти з ними не можу.</p>`;
@@ -311,14 +313,24 @@ const D=$('dlg'),sheet=(h,up)=>{D.className=up?'up':'';D.innerHTML=h+'<button cl
 /* загальний баланс: порожнє поле нічого не змінює, нуль треба вписати */
 const exact=x=>(Math.round(x*100)/100).toLocaleString('uk-UA',{minimumFractionDigits:Math.round(x*100)%100?2:0,maximumFractionDigits:2}).replace(/\s/g,N);
 const read=t=>{t=t.replace(/[\s₴]/g,'').replace(',','.');return t===''?null:/^\d{1,8}(\.\d{0,2})?$/.test(t)?+t:NaN},POT={priv:'Приват',cash:'Готівка'};
-function money(){if(!demo()){sheet(`<h2 id="dt" tabindex="-1" autofocus>Загальний баланс</h2><div class="mny"><span>monobank</span><output id="mb">${exact(card())}</output>${L.jar?`<span>Банка</span><output>${exact(L.jar)}</output>`:''}<span>Приват</span><output>${exact(L.priv)}</output><span>Готівка</span><output>${exact(L.cash)}</output></div><p class="why">Приват і готівку взято з бюджету бота. Змінити їх поки можна в боті.</p>`,true);return}
- sheet(`<h2 id="dt" tabindex="-1" autofocus>Загальний баланс</h2><form id="mf" novalidate><div class="mny"><span>monobank</span><output id="mb">${exact(card())}</output>${Object.keys(POT).map(k=>`<label for="f-${k}">${POT[k]}</label><input id="f-${k}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="14" aria-describedby="bh" value="${exact(S[k])}" placeholder="${exact(S[k])}">`).join('')}</div><p id="bh" role="status"></p><button class="go">Зберегти</button></form>`,true);
+const mine=()=>demo()||!!window.STEZHKA,POTS={priv:'privat',cash:'cash'},TOP=5e6;let potBusy=false;
+/* справжній запис: сервер міняє два числа в документі бота, екран показує вже те, що там справді лежить */
+const why=e=>e?.code==='network'?'Немає зв\'язку, тож не знаю, чи записалось. Спробуй ще раз.':e?.code==='needs_reauth'?'Увійди ще раз.':e?.message&&/[а-яіїє]/i.test(e.message)?e.message:'Не записалось. Спробуй ще раз.';
+async function savePots(ch){potBusy=true;try{const x=await window.STEZHKA.call('manual',Object.fromEntries(ch.map(([k,v])=>[POTS[k],v])));got(x);return x.was}finally{potBusy=false}}
+const potsSay=ch=>ch.length>1?'Приват і готівку оновлено':`${POT[ch[0][0]]}: ${exact(ch[0][1])}${N}₴`;
+function money(){if(!mine()){sheet(`<h2 id="dt" tabindex="-1" autofocus>Загальний баланс</h2><div class="mny"><span>monobank</span><output id="mb">${exact(card())}</output>${L.jar?`<span>Банка</span><output>${exact(L.jar)}</output>`:''}<span>Приват</span><output>${exact(L.priv)}</output><span>Готівка</span><output>${exact(L.cash)}</output></div><p class="why">Приват і готівку взято з бюджету бота. Змінити їх поки можна в боті.</p>`,true);return}
+ const V=demo()?S:L;sheet(`<h2 id="dt" tabindex="-1" autofocus>Загальний баланс</h2><form id="mf" novalidate><div class="mny"><span>monobank</span><output id="mb">${exact(card())}</output>${!demo()&&L.jar?`<span>Банка</span><output>${exact(L.jar)}</output>`:''}${Object.keys(POT).map(k=>`<label for="f-${k}">${POT[k]}</label><input id="f-${k}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="14" aria-describedby="bh" value="${exact(V[k])}" placeholder="${exact(V[k])}">`).join('')}</div><p id="bh" role="status"></p><button class="go">Зберегти</button></form>${demo()?'':'<button class="del" data-pay="1">Записати витрату</button>'}`,true);
  const f=Object.keys(POT).map(k=>[k,$('f-'+k)]),hint=t=>{if($('bh').textContent!==t)$('bh').textContent=t};
- f.forEach(([k,e])=>{e.onfocus=()=>setTimeout(()=>{if(document.activeElement===e)e.setSelectionRange(0,e.value.length)},0);e.oninput=()=>{e.removeAttribute('aria-invalid');hint(read(e.value)===null?`${POT[k]}: лишиться ${exact(S[k])}. Якщо там порожньо, впиши 0.`:'')}});
- $('mf').onsubmit=e=>{e.preventDefault();const bad=f.find(([,z])=>Number.isNaN(read(z.value)));
+ f.forEach(([k,e])=>{e.onfocus=()=>setTimeout(()=>{if(document.activeElement===e)e.setSelectionRange(0,e.value.length)},0);e.oninput=()=>{e.removeAttribute('aria-invalid');hint(read(e.value)===null?`${POT[k]}: лишиться ${exact(V[k])}. Якщо там порожньо, впиши 0.`:'')}});
+ $('mf').onsubmit=async e=>{e.preventDefault();if(potBusy)return;const bad=f.find(([,z])=>Number.isNaN(read(z.value)));
   if(bad){bad[1].setAttribute('aria-invalid','true');hint(`${POT[bad[0]]}: впиши лише суму, наприклад 1 250,50.`);bad[1].focus();return}
-  const was={priv:S.priv,cash:S.cash},ch=f.filter(([k,z])=>{const v=read(z.value);return v!==null&&v!==S[k]}).map(([k,z])=>[k,read(z.value)]);
-  document.activeElement?.blur();D.close();if(!ch.length)return;
+  const big=f.find(([,z])=>read(z.value)>TOP);if(big){big[1].setAttribute('aria-invalid','true');hint(`${POT[big[0]]}: забагато нулів, можна до ${exact(TOP)}.`);big[1].focus();return}
+  const was={priv:V.priv,cash:V.cash},ch=f.filter(([k,z])=>{const v=read(z.value);return v!==null&&v!==V[k]}).map(([k,z])=>[k,read(z.value)]);
+  document.activeElement?.blur();
+  if(!demo()&&ch.length){const b=$('mf').querySelector('.go'),all=[b,...f.map(x=>x[1])];all.forEach(x=>{x.disabled=true});b.textContent='Зберігаю…';hint('');
+   try{const old=await savePots(ch);if($('mf'))D.close();back=()=>{const w=ch.map(([k])=>[k,old[POTS[k]]]);savePots(w).then(()=>tell('Повернув: '+potsSay(w),true),e=>tell(why(e),true))};tell(potsSay(ch))}
+   catch(e){if(!$('mf')||!b.isConnected){tell(why(e),true);return}all.forEach(x=>{x.disabled=false});b.textContent='Зберегти';hint(why(e))}return}
+  D.close();if(!ch.length)return;
   ch.forEach(([k,v])=>{S[k]=v});back=()=>{Object.assign(S,was)};draw();count(true);tell(ch.length>1?'Приват і готівку оновлено':`${POT[ch[0][0]]}: ${exact(ch[0][1])}${N}₴`)}}
 document.addEventListener('click',e=>{if(e.target===D){D.close();return}const b=e.target.closest('button');if(!b||Date.now()<block)return;const d=b.dataset;
  if(d.x)D.close();
@@ -326,6 +338,8 @@ document.addEventListener('click',e=>{if(e.target===D){D.close();return}const b=
  else if(b.id==='real')goLive();
  else if(b.id==='again')load(true);
  else if(b.id==='balb')money();
+ else if(d.pay)payOpen();
+ else if(d.xo)payRow(d.xo,d.xk);
  else if(d.exs)sheet(`<h2 id="dt">Приклади</h2><p style="margin:0 0 12px">Тут суми вигадані. Справжні повернуться кнопкою вгорі.</p><div class="ch col">${Object.keys(EX).map(k=>`<button data-ex="${k}">${EX[k][0]}</button>`).join('')}</div>`);
  else if(d.ex){D.close();rev.on=false;away(false);$('rev').hidden=true;location.hash='today';show(d.ex);route()}
  else if(b.id==='revx')revOff();
@@ -361,7 +375,7 @@ let dict=null,ask=null,said='',part='',rows=null,odd=[],part1=false,miss=0,hear=
 window.claude?.use?.('sample').then(x=>{ask=x},()=>{});
 window.claude?.use?.('dictation').then(x=>{dict=x;if(!x)return;
  x.onPartial(e=>{part=e.text;paintSay()});x.onFinal(e=>{said=(said+e.text).replace(/^\s+/,'');part='';paintSay()});
- x.onState(e=>{const was=hear;hear=e.state;if(hear==='idle'&&was!=='idle'){part='';if(['stopped','viewer_stopped','time_limit'].includes(e.reason)&&said.trim()&&D.open&&$('say'))sortOut();else heard(e.reason)}paintSay()})},()=>{});
+ x.onState(e=>{const was=hear;hear=e.state;if(hear==='idle'&&was!=='idle'){part='';if(['stopped','viewer_stopped','time_limit'].includes(e.reason)&&said.trim()&&D.open&&$('say')){if(!exp)sortOut()}else heard(e.reason)}paintSay()})},()=>{});
 const KEYS='Торкнись мікрофона на клавіатурі й кажи. Можна кілька справ підряд.';
 function heard(c){note=c==='not_granted'?'Мікрофон не дозволено. Можна набрати або сказати через мікрофон на клавіатурі.':c==='unavailable'?'Тут мікрофон сторінки не працює. '+KEYS:c==='rate_limited'||c==='upstream_error'?'Мікрофон зараз не відповів. Спробуй ще раз або '+KEYS[0].toLowerCase()+KEYS.slice(1):'';if(c==='unavailable'||c==='not_granted')dict=null;paintSay()}
 const listen=()=>{note='';dict.start({language:'uk'}).catch(e=>{if(e?.code!=='stopped'&&e?.code!=='dismissed')heard(e?.code||'upstream_error')})};
@@ -369,11 +383,11 @@ const MICS=$('mic').innerHTML;
 function talkOpen(write){const go=!write&&dict&&!rows&&!said.trim();if(go)listen();if(rows)review();else sayView();if(!go&&!rows)$('say').focus()}
 function sayView(){sheet(`<h2 id="dt" tabindex="-1" autofocus>Що додати?</h2><textarea id="say" maxlength="12000" aria-label="Справи" placeholder="сьогодні забрати посилку, завтра о 12 подзвонити майстру"></textarea><div class="tl"><button class="say" id="saym">${MICS}</button><p id="sayn" role="status"></p></div><button class="go" id="sayg"></button>`,true);
  $('say').value=said;$('say').oninput=()=>{said=$('say').value;note='';paintSay()};$('saym').onclick=()=>{hear==='idle'?listen():dict?.stop()};$('sayg').onclick=()=>{hear==='idle'?sortOut():dict?.stop()};paintSay()}
-function paintSay(){const t=$('say');if(!t||!D.open)return;const on=hear!=='idle',busy=!!ctl;t.readOnly=on||busy;const v=said+(part?(said&&!/\s$/.test(said)&&!/^\s/.test(part)?' ':'')+part:'');if(t.value!==v){t.value=v;t.scrollTop=t.scrollHeight}
+function paintSay(){if(exp){payPaint();return}const t=$('say');if(!t||!D.open)return;const on=hear!=='idle',busy=!!ctl;t.readOnly=on||busy;const v=said+(part?(said&&!/\s$/.test(said)&&!/^\s/.test(part)?' ':'')+part:'');if(t.value!==v){t.value=v;t.scrollTop=t.scrollHeight}
  $('saym').hidden=!dict||busy;$('saym').classList.toggle('on',hear==='listening');$('saym').setAttribute('aria-label',on?'Зупинити':'Говорити');
  $('sayn').textContent=busy?'Розкладаю на справи…':hear==='listening'?'Слухаю. Кажи як думається, розкладу сам.':on?'Хвилинку…':note||(dict?(said?'':'Торкнись мікрофона й кажи.'):KEYS);
  $('sayg').textContent=on?'Готово':'Розкласти на справи';$('sayg').disabled=busy||(on?hear!=='listening':!said.trim())}
-D.addEventListener('close',()=>{if(hear!=='idle')dict?.stop();ctl?.abort();ctl=null});
+D.addEventListener('close',()=>{if(exp){said=exp.keep;part='';exp=null}if(hear!=='idle')dict?.stop();ctl?.abort();ctl=null});
 
 const tidy=s=>{s=String(s).replace(/\s+/g,' ').trim().replace(/^(треба|потрібно|зробити|додати|нагадати)\s*:?\s+(?=\S+ти(ся|сь)?(\s|$))/i,'').replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g,'').slice(0,80);return s?cap(s):''};
 const WD=[['понеділ',1],['вівтор',2],['серед',3],['четвер',4],["п['’ʼ]?ятниц",5],['субот',6],['неділ',0]];
@@ -421,7 +435,7 @@ function good(a){const T=today(),list=Array.isArray(a)?a:a?.tasks;if(!Array.isAr
  list.slice(0,80).forEach(x=>{const full=line(x?.t),t=tidy(full);if(!t)return;const ok=/^\d{4}-\d\d-\d\d$/.test(x?.day)&&!Number.isNaN(+kd(x.day))&&x.day>=T&&x.day<=plus(T,366);
   const z={t,n:line([full.length>90?full:'',line(x?.n)].filter(Boolean).join('. ')).slice(0,600),day:ok?x.day:T,nd:!ok,h:/^([01]\d|2[0-3]):[0-5]\d$/.test(x?.h)?x.h:'',m:x?.m>=5&&x.m<=720?Math.round(x.m):30},k=[t.toLowerCase(),z.day,z.h].join('|');if(!seen.has(k)){seen.add(k);tasks.push(z)}});
  return{tasks,unclear:[...new Set((Array.isArray(a?.unclear)?a.unclear:[]).map(x=>line(typeof x==='string'?x:x?.t).slice(0,1000)).filter(Boolean))]}}
-async function sortOut(){const text=said.trim();if(!text||ctl)return;let out=null,warn='';
+async function sortOut(){const text=said.trim();if(!text||ctl)return;if(!demo()&&window.STEZHKA&&known()&&!noPay&&isPay(text)){said='';payOpen(text);return}noPay=false;let out=null,warn='';
  if(ask){const me=ctl=new AbortController();note='';paintSay();
   try{out=good(await ask.json(PROMPT(text),{modelTier:'default',cache:false,signal:me.signal}))}
   catch(e){if(me.signal.aborted||e?.code==='cancelled')return;if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e?.code))ask=null;
@@ -432,6 +446,55 @@ async function sortOut(){const text=said.trim();if(!text||ctl)return;let out=nul
  miss=0;if(!out)out=simple(text);
  if(!out.tasks.length&&!out.unclear.length){note='Не бачу тут справ. Скажи інакше, наприклад: «завтра о 12 подзвонити майстру».';paintSay();return}
  rows=out.tasks;odd=out.unclear;part1=false;review(warn)}
+/* ---------- ВИТРАТА, ЯКОЇ БОТ НЕ БАЧИТЬ ----------
+   Готівка або Приват. Фразу розбираю простими правилами просто на екрані: сума, на що, звідки, коли. Записує сервер: витрату й новий залишок разом. */
+let exp=null,noPay=false;
+const NUM={'нуль':0,'один':1,'одна':1,'одну':1,'два':2,'дві':2,'три':3,'чотири':4,"п'ять":5,'шість':6,'сім':7,'вісім':8,"дев'ять":9,'десять':10,'одинадцять':11,'дванадцять':12,'тринадцять':13,'чотирнадцять':14,"п'ятнадцять":15,'шістнадцять':16,'сімнадцять':17,'вісімнадцять':18,"дев'ятнадцять":19,'двадцять':20,'тридцять':30,'сорок':40,"п'ятдесят":50,'шістдесят':60,'сімдесят':70,'вісімдесят':80,"дев'яносто":90,'сто':100,'двісті':200,'триста':300,'чотириста':400,"п'ятсот":500,'шістсот':600,'сімсот':700,'вісімсот':800,"дев'ятсот":900};
+const B0='(?<![а-яіїєґa-z0-9\'])',B1='(?![а-яіїєґa-z0-9\'])',rx=(s,f='i')=>new RegExp(B0+'(?:'+s+')'+B1,f);
+const KIND=[['вечірк\\S*|вечірц\\S*','Вечірка','Розваги'],['кава|каву|кави|каві|кавою|кав\'ярн\\S*|капучин\\S*|лате','Кава','Кава/фастфуд'],['фастфуд\\S*|бургер\\S*|шаурм\\S*|піц\\S*','','Кава/фастфуд'],['таксі|уклон\\S*|убер\\S*|болт\\S*','Таксі','Таксі'],['продукти|продуктів|базар\\S*|ринк\\S*|ринок|магазин\\S*|сільпо','','Продукти'],['бензин\\S*|пальн\\S*|заправ\\S*','Пальне','Пальне'],['ліки|ліків|аптек\\S*|аптеці','Аптека','Аптека'],['бар|бару|барі|барі|коктейл\\S*','','Бари'],['пиво|пива|вино|вина|алкогол\\S*','','Алкоголь'],['ресторан\\S*|вечер\\S*|обід\\S*|сніданок|сніданк\\S*|кафе','','Ресторани'],['барбер\\S*|стрижк\\S*','Стрижка','Краса'],['манікюр\\S*','Манікюр','Краса'],['кіно|концерт\\S*|квитк\\S*|квиток|театр\\S*','','Розваги']].map(q=>[rx(q[0]),q[1],q[2]]);
+const PAYV='витратив|витратила|витрата|витрати|заплатив|заплатила|оплатив|оплатила|віддав|віддала|купив|купила|потратив|потратила|пішло|розрахувався|розрахувалась';
+function payOf(text){const T=today();let s=' '+String(text).toLowerCase().replace(/[’ʼ`]/g,"'").replace(/\u00a0/g,' ')+' ',h='',day=T,from='cash',a=null,m;const cut=(re,f)=>{m=s.match(re);if(m){f?.(m);s=s.replace(m[0],' ')}return!!m};
+ if(cut(rx('(?:з|із|на)?\\s*приват(?:у|ом|і|а|банк|банку|банком)?(?:\\s*картк\\S*)?|картк\\S*\\s+приват\\S*')))from='priv';else if(cut(rx('(?:з\\s+|із\\s+)?готівк\\S*|кеш\\S*|наличк\\S*')))from='cash';else if(cut(rx('(?:з\\s+|із\\s+)?(?:моно|монобанк\\S*|картк\\S*|карт[аоу]\\S*)(?:\\s+моно\\S*)?')))from='';
+ if(cut(rx('позавчора')))day=plus(T,-2);else if(cut(rx('вчора|учора')))day=plus(T,-1);else if(!cut(rx('сьогодні'))) WD.some(([w,k])=>cut(rx('(?:у|в|на)\\s+'+w+'\\S*'),()=>{day=plus(T,-(((new Date(T+'T12:00Z').getUTCDay()-k+7)%7)||7))}));
+ cut(rx('(?:о|об)\\s+([01]?\\d|2[0-3])(?:[:.]([0-5]\\d))?(?:\\s+(ранку|дня|вечора))?'),q=>{let x=+q[1];if(x<12&&/дня|вечора/.test(q[3]||''))x+=12;h=String(x).padStart(2,'0')+':'+(q[2]||'00')});
+ /* цифри: «1500», «1 500,50», «1,5 тисячі», «2к»; далі слова: «півтори тисячі», «тисяча двісті» */
+ const D0=[...s.matchAll(/(?<![\d.,])(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(тис\S*|к(?![а-яіїєґ]))?\s*(₴|грн\.?|гривн\S*|гривень)?/g)].map(q=>({q,v:(+(q[1].replace(/ /g,'')+'.'+(q[2]||0)))*(q[3]?1000:1),u:!!(q[3]||q[4])}));
+ const best=D0.filter(x=>x.u)[0]||D0.sort((x,y)=>y.v-x.v)[0];
+ if(best){a=Math.round(best.v*100)/100;s=s.replace(best.q[0],' ')}
+ else{const w=s.trim().split(/\s+/);let i=0,sum=0,cur=0,on=false,st=0,en=0;for(;i<w.length;i++){const t=w[i];if(t==='півтори'&&/^тис/.test(w[i+1]||'')){if(!on)st=i;on=true;sum+=1500;i++}else if(t in NUM){if(!on)st=i;on=true;cur+=NUM[t]}else if(/^тисяч/.test(t)){if(!on)st=i;on=true;sum+=(cur||1)*1000;cur=0}else if(on)break}
+  if(on){a=sum+cur;en=i;w.splice(st,en-st);s=' '+w.join(' ')+' '}}
+ cut(rx('₴|грн|гривн\\S*|гривень'));cut(/₴|грн\.?/);s=s.replace(rx('я|мені|ще|десь|'+PAYV+'|записати|запиши|за','gi'),' ').replace(/[.,;:!?()]+/g,' ').replace(/\s+/g,' ').trim();
+ const k=KIND.find(q=>q[0].test(s)),few=s.split(' ').length<3;let t=k&&few&&k[1]?k[1]:s;if(few&&!(k&&k[1])&&/^на /.test(t)&&/(у|ю|и|і|о)$/.test(t))t=t.slice(3);
+ return{a:a>0?a:null,t:t?cap(t).slice(0,60):'',c:k?k[2]:'Інше',from,day,h}}
+const isPay=x=>rx(PAYV).test(x.toLowerCase())&&!rx('треба|потрібно|завтра|нагадай').test(x.toLowerCase())&&x.length<120&&payOf(x).a!==null;
+const pid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function payOpen(text){const T=today(),low=L.from||plus(T,-13),min=low>plus(T,-60)?low:plus(T,-60);exp={id:pid(),keep:text?'':said,mine:{},v:{a:null,t:'',c:'Інше',from:'cash',day:T,h:''},take:'yes',busy:false,note:'',raw:text||'',src:null,min:min<T?min:T};said=text||'';part='';note='';
+ sheet(`<h2 id="dt" tabindex="-1" autofocus>Записати витрату</h2><textarea id="say" class="sm" maxlength="300" aria-label="Витрата одним реченням" placeholder="кава 80 готівкою"></textarea><div class="tl"><button class="say" id="saym">${MICS}</button><p id="sayn" role="status"></p></div>
+ <div class="mny pf"><label for="xa">Сума, ₴</label><input id="xa" type="text" inputmode="decimal" autocomplete="off" maxlength="14"><label for="xt">На що</label><input id="xt" type="text" autocomplete="off" maxlength="60"><label for="xd">День</label><input id="xd" type="date" min="${exp.min}" max="${T}"></div><div class="pk two" id="xq" role="group" aria-label="День"><button data-q="${T}">Сьогодні</button><button data-q="${plus(T,-1)}">Вчора</button></div>
+ <div class="pk two" id="xf" role="group" aria-label="Звідки гроші"><button data-f="cash">Готівка</button><button data-f="priv">Приват</button></div><p id="xs"></p><div class="pk two" id="xk" role="group" aria-label="Що робити із залишком"><button data-t="yes"></button><button data-t="no">Не знімати</button></div>
+ <p id="xw" role="status"></p><button class="go" id="xgo">Записати</button>${text?'<button class="del" id="xtask">Це справа, а не витрата</button>':''}`,true);
+ $('say').oninput=()=>{said=$('say').value;note='';payPaint()};$('saym').onclick=()=>{hear==='idle'?listen():dict?.stop()};
+ $('xa').oninput=e=>{exp.mine.a=1;exp.v.a=read(e.target.value);payPaint()};$('xt').oninput=e=>{exp.mine.t=1;exp.v.t=e.target.value;exp.v.c=payOf(e.target.value).c;payPaint()};$('xd').onchange=e=>{exp.mine.day=1;exp.v.day=e.target.value;payPaint()};
+ $('xf').onclick=e=>{const k=e.target.closest('button')?.dataset.f;if(k){exp.mine.from=1;exp.v.from=k;exp.take='yes';payPaint()}};$('xk').onclick=e=>{const k=e.target.closest('button')?.dataset.t;if(k){exp.take=k;payPaint()}};
+ $('xq').onclick=e=>{const k=e.target.closest('button')?.dataset.q;if(k){exp.mine.day=1;exp.v.day=k;payPaint()}};$('xgo').onclick=payGo;if($('xtask'))$('xtask').onclick=()=>{const t=exp.raw;exp=null;said=t;noPay=true;sayView();sortOut()};payPaint();if(!text&&!dict)$('say').focus()}
+function payPaint(){const t=$('say');if(!t||!D.open||!exp||!$('xgo'))return;const on=hear!=='idle',v=exp.v,txt=said+(part?(said&&!/\s$/.test(said)?' ':'')+part:'');if(t.value!==txt){t.value=txt;t.scrollTop=t.scrollHeight}
+ if(exp.src!==txt){if(txt.trim()){const p=payOf(txt);['a','t','day','from'].forEach(k=>{if(!exp.mine[k])v[k]=p[k]});if(!exp.mine.t)v.c=p.c;v.h=p.h}exp.src=txt}
+ const set=(i,x)=>{const e=$(i);if(document.activeElement!==e&&e.value!==x)e.value=x};set('xa',v.a===null||Number.isNaN(v.a)?exp.mine.a?$('xa').value:'':exact(v.a));set('xt',v.t);set('xd',v.day);
+ t.readOnly=on||exp.busy;$('saym').hidden=!dict||exp.busy;$('saym').classList.toggle('on',hear==='listening');$('saym').setAttribute('aria-label',on?'Зупинити':'Говорити');$('sayn').textContent=hear==='listening'?'Слухаю.':on?'Хвилинку…':note||(txt.trim()?'':dict?'Скажи або напиши одним реченням.':'Напиши одним реченням або скажи через мікрофон клавіатури.');
+ const have=v.from?L[v.from]:0,sum=v.a>0?v.a:0,few=!!v.from&&sum>have;if(few&&exp.take==='yes')exp.take='';if(!few&&(exp.take===''||exp.take==='zero'))exp.take='yes';
+ $('xf').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===v.from));$('xq').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===v.day));$('xk').hidden=!v.from||!sum;const[y]=$('xk').children;y.dataset.t=few?'zero':'yes';y.textContent=few?'Зробити 0 ₴':'Зняти із залишку';$('xk').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===exp.take));
+ const P=v.from==='cash'?'Готівка':'Приват';$('xs').textContent=!v.from?'Витрати з картки monobank бот підтягне сам, їх записувати не треба. Якщо це була готівка чи Приват, обери вгорі.':!sum?'':few&&exp.take!=='no'?`${P}: зараз ${exact(have)} ₴, на цю витрату не вистачає. Обери, як записати.`:exp.take==='no'?`${P} лишиться ${exact(have)} ₴. Так варто, якщо вже вписав залишок після цієї витрати.`:`${P}: ${exact(have)} → ${exact(Math.round((have-sum)*100)/100)} ₴`;
+ const bad=Number.isNaN(v.a)?'Впиши лише суму, наприклад 1 250,50.':v.a>TOP?`Забагато нулів, можна до ${exact(TOP)}.`:!v.day||v.day>today()||v.day<exp.min?`День має бути від ${dm(kd(exp.min))} до сьогодні.`:'';$('xw').textContent=exp.note||bad;
+ D.querySelectorAll('.pf input,.pk button').forEach(e=>{e.disabled=exp.busy});$('xgo').textContent=exp.busy?'Записую…':sum&&!bad?`Записати ${exact(sum)} ₴`:'Записати';$('xgo').disabled=exp.busy||on||!sum||!!bad||!v.from||!exp.take}
+async function paySend(x){const r=await window.STEZHKA.call('spend',{id:x.id,a:x.a,what:x.t,c:x.c,h:x.h,day:x.day,from:POTS[x.from],take:x.take});got(r);return r}
+const payUndo=(x,msg)=>()=>{window.STEZHKA.call('unspend',{id:x.id,day:x.day}).then(r=>{got(r);tell(msg||(r.gave===0&&x.take!=='no'?'Витрату прибрав, залишок не змінював':'Прибрав, усе як було'),true)},e=>tell(why(e),true))};
+async function payGo(){const me=exp,v=me.v;if(me.busy)return;me.busy=true;me.note='';payPaint();const x={id:me.id,a:v.a,t:v.t.trim()||'Витрата',c:v.c,h:v.h||(v.day===today()?local(Date.now()).slice(11):''),day:v.day,from:v.from,take:me.take};
+ try{await paySend(x);if(exp===me)D.close();back=payUndo(x);tell(`Записав: ${x.t}, ${exact(x.a)}${N}₴`)}
+ catch(e){me.busy=false;const t=e?.code==='network'?'Немає зв\'язку, тож не знаю, чи записалось. Торкнись «Записати» ще раз: двічі не запишу.':why(e);if(exp!==me){tell(t,true);load();return}me.note=t;payPaint();me.note='';if(e?.code==='short')load().then(payPaint)}}
+/* вписану витрату можна прибрати з дня */
+function payRow(i,k){const z=(L?.by[k]||[]).find(q=>q[4]?.id===i);if(!z)return;const p=POT[z[4].pot].toLowerCase();sheet(`<h2 id="dt" tabindex="-1" autofocus>${esc(z[1])}</h2><p style="margin:0;font-weight:600">${exact(z[2])} ₴, ${esc(dayName(k).toLowerCase())}${z[0]?`, ${esc(z[0])}`:''}</p><p class="why">Вписано вручну, ${p}. Якщо прибрати, знята сума повернеться в залишок, хіба що ти вже вписав новіший.</p><button class="del" id="xdel">Прибрати витрату</button><p id="xw" role="status"></p>`);
+ $('xdel').onclick=async()=>{const b=$('xdel');b.disabled=true;b.textContent='Прибираю…';try{const r=await window.STEZHKA.call('unspend',{id:i,day:k});got(r);D.close();const x={id:pid(),a:z[2],t:z[1],c:z[3],h:z[0],day:k,from:z[4].pot,take:r.gave?'yes':'no'};back=()=>{paySend(x).then(()=>tell('Повернув витрату',true),e=>tell(why(e),true))};tell(r.gave===0?'Прибрав. Залишок не змінював.':`Прибрав: ${z[1]}`)}catch(e){if(b.isConnected){b.disabled=false;b.textContent='Прибрати витрату';$('xw').textContent=why(e)}else tell(why(e),true)}}}
+
 const finish=()=>{rows=null;odd=[];part1=false;said='';note=''};
 function review(warn){const T=today(),y=D.open&&$('rvs')?D.scrollTop:0,opts=v=>{const a=[...Array(14).keys()].map(k=>plus(T,k));if(!a.includes(v))a.push(v);return a.map(k=>`<option value="${k}"${k===v?' selected':''}>${esc(dayName(k,true))}</option>`).join('')};
  const key=x=>x.nd?'':x.day;rows.sort((a,b)=>key(a)!==key(b)?(key(a)===''?1:key(b)===''?-1:key(a)<key(b)?-1:1):(a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:0);let g=null;
@@ -501,6 +564,7 @@ function notes(){if(demo())return;if(!L)return;const old=(stamp(kyiv())-stamp(L.
  else if(!L.ok)tellMsg('monobank не відповів боту, тож суми можуть бути старі.','Оновити');
  else if(old>180)tellMsg('Бот давно не оновлював суми, нових покупок тут може не бути.','Оновити');else tellMsg()}
 function got(res){let d;try{d=readDoc(res?.payload)}catch(e){fail({code:'shape'});return}
+ if(L&&d.mat<L.mat)return; /* відповідь пішла з сервера раніше, ніж записалось нове число */
  const first=!L;L=d;if(demo())return;notes();draw();if(first)shown=null;count(true)}
 function fail(e){if(e?.code==='user_changed'||e?.code==='shape'||DENY.includes(e?.code)){L=null;shown=null}if(demo())return;const[t,b]=WHY(e||{});draw();count();tellMsg(L?t+' Нижче останні відомі суми.':t,b===''?'':b||'Спробувати ще раз')}
 async function load(ask){const me=++seq;if(!L)tellMsg('Читаю суми…');
