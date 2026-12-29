@@ -3,14 +3,16 @@
 {
 const API=window.STEZHKA_API||'',KEY='stezhka-key',store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const fail=(code,message,retryable)=>Object.assign(new Error(message||code),{code,retryable:!!retryable});
-let token=store.get(KEY),boot=null,open;const ready=new Promise(z=>{open=z});
+/* сповіщення складає окремий фоновий скрипт, а він бачить лише це сховище: кладу туди той самий ключ входу, на виході прибираю */
+const share=v=>{try{if(API&&window.caches)caches.open('stezhka').then(c=>v?c.put('token',new Response(v)):c.delete('token')).catch(()=>{})}catch(e){}};
+let token=store.get(KEY),boot=null,open;share(token);const ready=new Promise(z=>{open=z});
 async function net(body,wait=45000){const c=new AbortController(),t=setTimeout(()=>c.abort(),wait);let r;
  /* text/plain: такий запит браузер шле без попередньої перевірки, якої Apps Script не вміє */
  try{const x=await fetch(API,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});r=await x.json()}
  catch(e){throw fail('network','Немає зв\'язку із сервером.',!['create_event'].includes(body.tool))}finally{clearTimeout(t)}
  if(r?.ok)return r;throw fail(r?.code||'server',r?.message,r?.retryable)}
 async function call(what,more){if(!API)return window.STEZHKA_DEMO(what,more||{});
- try{return await net({...more,do:what,t:token})}catch(e){if(e.code==='login'){token=null;store.set(KEY,null);dispatchEvent(new Event('stezhka-login'));throw fail('needs_reauth')}throw e}}
+ try{return await net({...more,do:what,t:token})}catch(e){if(e.code==='login'){token=null;store.set(KEY,null);share(null);dispatchEvent(new Event('stezhka-login'));throw fail('needs_reauth')}throw e}}
 /* той самий вигляд, до якого звикли екрани */
 const mcp={callTool:async(s,tool,args)=>({payload:(await call('tool',{tool,args})).payload}),
  watchTool(s,tool,args,cb,o={}){let on=true,busy=false,at=Date.now();const go=async()=>{if(!on||busy||document.hidden)return;busy=true;try{const r=await mcp.callTool(s,tool,args);at=Date.now();if(on)cb({type:'data',result:r})}catch(error){if(on)cb({type:'error',error})}busy=false},
@@ -53,6 +55,6 @@ async function enter(){boot=await call('boot');boot.state=boot.state||{};open();
 /* інший пристрій міг відповісти на питання дня: підтягую пам'ять, коли застосунок знову на екрані */
 let last=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||!boot||Date.now()-last<3e4)return;last=Date.now();call('boot').then(b=>{Object.assign(boot,b);dispatchEvent(new Event('stezhka-state'))},()=>{})});
 window.STEZHKA={demo:!API,phone,call,enter,info:()=>boot,has:()=>!API||!!token,
- code:()=>net({do:'code'}),login:async(code,name)=>{token=(await net({do:'login',code,name})).token;store.set(KEY,token);return boot?(Object.assign(boot,await call('boot')),dispatchEvent(new Event('stezhka-state')),boot):enter()},
- out:async all=>{try{await call(all?'logout_all':'logout')}finally{token=null;store.set(KEY,null);location.reload()}},wav};
+ code:()=>net({do:'code'}),login:async(code,name)=>{token=(await net({do:'login',code,name})).token;store.set(KEY,token);share(token);return boot?(Object.assign(boot,await call('boot')),dispatchEvent(new Event('stezhka-state')),boot):enter()},
+ out:async all=>{try{await call(all?'logout_all':'logout')}finally{token=null;store.set(KEY,null);share(null);location.reload()}},wav};
 }
