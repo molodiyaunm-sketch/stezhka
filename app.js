@@ -21,7 +21,7 @@ const WEEKS=[
  [[['09:10','Кава',60],['18:20','Продукти',310]],[['13:05','Обід',160]],[['08:47','Таксі',140],['19:40','Продукти',270]],[['09:15','Кава',70],['13:10','Обід',150]],[],[['17:30','Продукти',420]],[['12:00','Кава',80],['15:20','Квіти',250]]],
  [[['18:10','Продукти',380]],[['09:05','Кава',70],['20:30','Доставка їжі',540]],[['12:40','Обід',170],['19:00','Продукти',210]],[['16:15','Черевики',1450]],[['08:55','Таксі',150],['13:20','Обід',160]],[['14:00','Подарунок',480],['18:45','Кава',90]],[['19:10','Продукти',290]]]];
 
-let S=mk(),mode='live',L=null,back=null,shown=null,openDay=null,W=0,tt=0,raf=0,q=0,q2=0;
+let S=mk(),mode='live',L=null,back=null,shown=null,per={k:'w',o:0},tt=0,raf=0,q=0,q2=0;
 
 /* СПРАВЖНІ СУМИ, лише читання. Бот після кожного оновлення monobank переписує один документ на Диску; рахунок дня його, свого тут немає.
    L: розібраний документ. Сум у коді немає й не має бути. */
@@ -39,11 +39,11 @@ function readDoc(p){
   if(k!==undefined)buy[k].v-=o.amount});
  const by={};buy.filter(o=>o&&o.v>.005).reverse().forEach(o=>(by[o.date.slice(0,10)]??=[]).push([o.hand&&o.date.slice(11,16)==='00:00'?'':o.date.slice(11,16),o.w,Math.round(o.v*100)/100,String(o.category||''),...(typeof o.hand==='string'?[{id:o.hand,pot:o.pot==='privat'?'priv':'cash'}]:[])]));
  const key=d.updated_at.slice(0,10);
- return{at:d.updated_at,key,ok:d.monobank_ok!==false,white:b.white,jar:num(b.jar)?b.jar:0,priv:b.privat,cash:b.cash,limit:c.daily_limit,spent:c.spent_today,by,mat:num(d.manual?.at)?d.manual.at:0,est:String(d.manual?.est||''),from:/^\d{4}-\d\d-\d\d$/.test(d.from)?d.from:'',lims:d.days&&typeof d.days==='object'?d.days:{}}}
+ return{at:d.updated_at,key,ok:d.monobank_ok!==false,white:b.white,jar:num(b.jar)?b.jar:0,priv:b.privat,cash:b.cash,limit:c.daily_limit,spent:c.spent_today,by,mat:num(d.manual?.at)?d.manual.at:0,est:String(d.manual?.est||''),months:d.months&&typeof d.months==='object'?d.months:null,from:/^\d{4}-\d\d-\d\d$/.test(d.from)?d.from:'',lims:d.days&&typeof d.days==='object'?d.days:{}}}
 const fresh=()=>L.key===today(),demo=()=>mode==='demo',known=()=>demo()||!!L;
 /* різниця між сумою бота за день і списком операцій: показую рядком, а не ховаю */
 const gap=()=>{if(demo())return 0;const x=Math.round((L.spent-sumOf(L.by[L.key]||[]))*100)/100;return Math.abs(x)<1?0:x};
-const gapRow=()=>{const g=gap();return g?`<li><time></time><span>${g>0?'Є в рахунку бота, але не в списку':'Бот не рахує в суму дня'}</span><b>${g>0?'−':'+'}${exact(Math.abs(g))}${N}₴</b></li>`:''};
+const gapRow=()=>{const g=gap();return g?`<li class="gp"><span>${g>0?'Є в рахунку бота, але не в списку':'Бот не рахує в суму дня'}</span><b>${g>0?'':'−'}${exact(Math.abs(g))}${N}₴</b></li>`:''};
 
 const buys=()=>demo()?S.buy:L.by[L.key]||[],spent=()=>demo()?S.buy.reduce((a,x)=>a+x[2],0):L.spent,card=()=>demo()?MONO-spent():L.white,
  total=()=>demo()?card()+S.priv+S.cash:L.white+L.jar+L.priv+L.cash,lim=()=>demo()?Math.max(0,Math.floor((total()+spent()-ASIDE)/DAYS+1e-6)):L.limit,left=()=>known()&&(demo()||fresh())?lim()-spent():null;
@@ -58,8 +58,8 @@ function count(mark){cancelAnimationFrame(raf);const to=[left(),known()?total():
 
 let allNext=false,hitId=null,aim=true;
 function draw(){if(!demo())P=R.map(seen);
- const ok=known(),l=left();$('big').disabled=$('balb').disabled=!ok;
- $('big').setAttribute('aria-label',l===null?'Доступно сьогодні: ще невідомо':`Доступно сьогодні ${uah(l)}. Показати витрати за тиждень`);
+ const ok=known(),l=left();$('big').disabled=$('balb').disabled=$('sp1').disabled=!ok;
+ $('big').setAttribute('aria-label',l===null?'Доступно сьогодні: ще невідомо':`Доступно сьогодні ${uah(l)}. Показати статистику витрат`);
  $('balb').setAttribute('aria-label',ok?`Загальний баланс ${uah(total())}. ${mine()?'Вписати Приват і готівку':'Показати, де скільки'}`:'Загальний баланс: ще невідомо');if($('mb')&&ok)$('mb').textContent=exact(card());
  $('proto').hidden=!demo();$('src').textContent=demo()||window.STEZHKA.demo?'Суми й справи вигадані':L?`Суми оновлено ${fresh()?'':dm(new Date(L.key+'T12:00'))+' '}о ${L.at.slice(11,16)}${L.est==='calc'?'. Приват і готівку враховано, бот ще уточнить суму на день':L.est?'. Суму на день із новими Приватом і готівкою бот ще перерахує':''}`:'';
  $('nm').textContent=dn(new Date());$('spchev').hidden=!ok;$('spent').textContent=l===null?'':`Витрачено ${n(spent())} із ${uah(Math.max(0,lim()))}`;
@@ -80,39 +80,32 @@ function draw(){if(!demo())P=R.map(seen);
 /* коли зробленого багато, екран відкривається там, де видно найближчу справу */
 function look(){aim=false;const m=document.querySelector('main'),e=$('jobs').querySelector('.now');if(!e||$('p-today').hidden||m.scrollTop>4)return;const k=e.getBoundingClientRect().bottom+40-m.getBoundingClientRect().bottom;if(k>0)m.scrollTop=k}
 function path(){document.querySelectorAll('#revb .way').forEach(w=>ART.snake(w,w.querySelector('.line'),0,20,2.5));if(!$('p-today').hidden){const w=$('way'),a=[...w.querySelectorAll('.fl')].filter(e=>e.offsetHeight),c=a.findIndex(e=>e.classList.contains('here'));ART.snake(w,$('line'),c>=0?c:$('jobs').querySelector('[data-on=true]')?a.length:2,$('nm').offsetWidth+12,19)}
- else ART.snake($('wway'),$('wline'),0,20,2.5)}
-/* тиждень. Приклад: лінія на сумі дня, усе за нею червоне, рваний край означає, що смужка не вмістилась.
-   Справжні: сума на день відома лише для сьогодні, тож лінія й червоне лише там, а довжина смужок порівнює дні між собою */
-const sumOf=l=>l.reduce((a,z)=>a+z[2],0),dm=d=>d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'}),LINE=66.6,weeks=()=>demo()?WEEKS.length:L?.from?Math.max(1,Math.min(18,Math.floor((Date.parse(L.key)-Date.parse(L.from))/864e5+1)/7|0)):2;
-const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const hand=(z,k)=>z[4]?`<button class="hnd" data-xo="${esc(z[4].id)}" data-xk="${k}">${esc(z[1])} <small>вписано, ${POT[z[4].pot].toLowerCase()}</small></button>`:`<span>${esc(z[1])}</span>`;
-function week(){
- $('payw').hidden=!window.STEZHKA||demo()||!known();
- const ok=known();document.querySelector('.pg').hidden=$('wway').hidden=!ok;if(!ok)return;
- const base=demo()?new Date():new Date(L.key+'T12:00'),at=k=>{const d=new Date(base);d.setDate(d.getDate()+k);return d},from=at(-W*7-6),to=at(-W*7),live=!demo();
- const l=[0,1,2,3,4,5,6].map(i=>{const d=at(i-6-W*7),now=!W&&i===6,x=live?L.by[iso(d)]||[]:W?WEEKS[W][i]:now?S.buy:WEEKS[0][i];return{d,x,now:now&&(!live||fresh()),last:now,s:now?spent():sumOf(x),A:now?Math.max(0,lim()):live?num(L.lims[iso(d)]?.limit)?Math.max(0,L.lims[iso(d)].limit):null:PAST}});
- const all=l.reduce((a,z)=>a+z.s,0),max=Math.max(1,...l.map(z=>Math.max(z.s,z.A||0))),P=live?l[6].A===null?null:l[6].A/max*100:LINE;
- const title=from.getMonth()===to.getMonth()?`${from.getDate()}–${dm(to)}`:`${dm(from)} – ${dm(to)}`;
- if($('wh').textContent!==title)$('wh').textContent=title;
- $('wprev').hidden=W===weeks()-1;$('wnext').hidden=W===0;
- $('ws').innerHTML=`${n(all)}${N}<small>₴</small>`;$('ws').classList.toggle('o',!live&&all>l.reduce((a,z)=>a+z.A,0));
- $('lim').hidden=P===null;$('lim').firstElementChild.textContent=live&&fresh()?'сума на сьогодні':'сума на день';$('lim').style.cssText=`--p2:${P||0}%;--w:${live?112:86}px`;
- $('wk').innerHTML=l.map(({d,x,now,last,s,A},i)=>{const B=Math.max(1,A||0),over=A===null?0:Math.round((s-A)*100)/100,g=last&&live?gapRow():'',rows=x.length||g,on=openDay===i&&!!rows,far=!live&&s>B*100/LINE;
-  const one=A===null?s/max*100:live?Math.min(s,A)/max*100:Math.min(1,s/B)*LINE,two=over>0?live?over/max*100:Math.min(100-LINE,over/B*LINE):0;
-  const cells=`<strong>${esc(dn(d,'short'))}</strong><span class="s${A===null?'':' ln'}" style="--p2:${P||0}%">${one>0?`<i style="width:${one}%"></i>`:s>0?'<i style="width:0"></i>':''}${two?`<i${far?' class="far"':''} style="width:${two}%"></i>`:''}</span><strong class="a">${uah(s)}</strong>`;
-  const say=`${dn(d)}, ${dm(d)}: ${uah(s)}${over>0?`, понад суму ${uah(over)}`:''}`;
-  return `<div class="fl day${over>0?' o':''}${s?'':' z'}${now?' now':''}">${rows?`<button class="m" data-d="${i}" aria-label="${esc(say)}" aria-expanded="${on}" aria-controls="dd${i}">${cells}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button><div class="in" id="dd${i}"${on?'':' hidden'}><ul>${[...x].reverse().map(z=>`<li><time>${esc(z[0])}</time>${hand(z,iso(d))}<b>−${exact(z[2])}${N}₴</b></li>`).join('')}${g}</ul>${over>0?`<p><span>Понад суму</span><span>${exact(over)}${N}₴</span></p>`:''}</div>`:`<div class="m">${cells}</div>`}</div>`}).reverse().join('');
 }
-/* відкритий лише один день; рядок під пальцем лишається на місці */
-function tapDay(b){const i=+b.dataset.d,M=document.querySelector('main'),y=b.getBoundingClientRect().top;openDay=openDay===i?null:i;
- document.querySelectorAll('#wk button.m').forEach(m=>{const on=+m.dataset.d===openDay;m.setAttribute('aria-expanded',on);$('dd'+m.dataset.d).hidden=!on});
- M.scrollTop+=b.getBoundingClientRect().top-y;path();if(openDay!==null)$('dd'+i).scrollIntoView({block:'nearest'})}
-const turn=k=>{W=Math.max(0,Math.min(weeks()-1,W+k));openDay=null;week();path();document.querySelector('main').scrollTop=0;const b=$(k>0?'wprev':'wnext');if(b.hidden)$(k>0?'wnext':'wprev').focus({preventScroll:true})};
+/* ВИТРАТИ. Дотик до «Витрачено» відкриває лише сьогоднішній список: назва й сума. Дотик до великої суми веде до статистики за тиждень або місяць.
+   Дні йдуть за датою від давнішого до новішого, кожен із датою; дотик до дня показує його список. Чого в даних немає, те так і кажу. */
+const sumOf=l=>l.reduce((a,z)=>a+z[2],0),dm=d=>d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'});
+const hand=(z,k)=>z[4]?`<button class="hnd" data-xo="${esc(z[4].id)}" data-xk="${k}">${esc(z[1])} <small>${POT[z[4].pot].toLowerCase()}</small></button>`:`<span>${esc(z[1])}</span>`;
+const since=()=>demo()?plus(today(),-20):L.from||plus(L.key,-13),dayHead=k=>`${k===today()?'Сьогодні':k===plus(today(),-1)?'Вчора':dn(kd(k))}, ${dm(kd(k))}`;
+const ends=k=>k===(demo()?today():L.key),daySum=k=>ends(k)?spent():sumOf(cashDay(k)),dayGap=k=>ends(k)&&!demo()?gapRow():'',kindOf=x=>demo()?WHAT[x[1]]||x[1]:x[3]||'Інше';
+function daySheet(k){if(!known())return;const x=cashDay(k),g=dayGap(k),wait=!demo()&&k>L.key;
+ sheet(`<h2 id="dt" tabindex="-1" autofocus>${esc(dayHead(k))}</h2><div class="dd">${x.length||g?`<ul>${[...x].reverse().map(z=>`<li>${hand(z,k)}<b>${exact(z[2])}${N}₴</b></li>`).join('')}${g}</ul>${x.length+!!g>1?`<p class="tot"><span>Разом</span><b>${exact(daySum(k))}${N}₴</b></p>`:''}`:wait?'':`<p>${k===today()?'Сьогодні ще без витрат.':'Цього дня без витрат.'}</p>`}${wait?'<p>Витрат із картки за цей день бот ще не записав.</p>':''}</div>${window.STEZHKA&&!demo()?'<button class="del" data-pay="1">Записати витрату</button>':''}`)}
+/* період: [перший день, останній день]. Тиждень це сім днів разом із сьогоднішнім, місяць календарний */
+const range=(k,o)=>{const T=today();if(k==='w'){const b=plus(T,-7*o);return[plus(b,-6),b]}return[m1(T,-o),o?plus(m1(T,1-o),-1):T]};
+function week(){const ok=known();$('payw').hidden=!window.STEZHKA||demo()||!ok;$('stat').hidden=!ok;if(!ok)return;
+ const T=today(),low=since(),m=per.k==='m',[a,b]=range(per.k,per.o),bot=m&&!demo()?L.months?.[a.slice(0,7)]:null,days=[];for(let k=a;k<=b;k=plus(k,1))if(k>=low)days.push(k);
+ const has=o=>{const[x,y]=range(per.k,o);return y>=low||(m&&!demo()&&!!L.months?.[x.slice(0,7)])};
+ document.querySelectorAll('[data-pk]').forEach(z=>z.setAttribute('aria-pressed',z.dataset.pk===per.k));$('wprev').hidden=!has(per.o+1);$('wnext').hidden=!per.o;$('wh').textContent=m?spanName('m',a,b):spanName('w',a,plus(b,1));
+ const cat={};let sum=0;if(bot){sum=bot.t;Object.assign(cat,bot.c)}else days.forEach(k=>{sum+=daySum(k);cashDay(k).forEach(x=>{const q=kindOf(x);cat[q]=(cat[q]||0)+x[2]})});
+ const cs=Object.entries(cat).filter(z=>z[1]>.5).sort((x,y)=>y[1]-x[1]),top=cs.length>7?6:7,rest=cs.slice(top).reduce((q,x)=>q+x[1],0),from=bot?a:days[0],cnt=from?Math.round((Date.parse(b)-Date.parse(from))/864e5)+1:0;
+ $('ws').innerHTML=`${n(sum)}${N}<small>₴</small>`;$('wavg').textContent=cnt>1?`У середньому ${uah(sum/cnt)} на день`:'';
+ $('wcat').innerHTML=cs.length?`<h2>На що</h2>${cs.slice(0,top).map(([q,v])=>`<div class="rl"><span>${esc(q)}</span><b>${uah(v)}</b></div><i class="br" style="width:${Math.max(2,Math.round(v/cs[0][1]*100))}%"></i>`).join('')}${rest>.5?`<div class="rl"><span>Решта</span><b>${uah(rest)}</b></div>`:''}`:'';
+ $('wk').innerHTML=days.length?`<h2>По днях</h2><ul>${days.map(k=>{const v=daySum(k),on=cashDay(k).length||dayGap(k);return`<li>${on?`<button data-dy="${k}">`:'<div>'}<span>${esc(dayHead(k))}</span><b>${!demo()&&k>L.key&&!on?'ще немає':uah(v)}</b>${on?'</button>':'</div>'}</li>`}).join('')}</ul>`:'';
+ const cut=a<low;$('wno').textContent=!cut?$('wprev').hidden?`Дані є з ${dm(kd(low))}.`:'':demo()?`У прикладі дні є з ${dm(kd(low))}.`:bot?days.length?`Сума за місяць від бота, з 1 числа. По днях дані є з ${dm(kd(low))}.`:'Сума за місяць від бота. По днях цього місяця даних немає.':`Дані є з ${dm(kd(low))}, раніших днів бот не зберіг.`}
 /* покупка прийшла з mono: позначка котиться по лінії, цифра меншає */
 function pay(b){const s=$('stub');s.firstElementChild.textContent=b[1];s.lastElementChild.textContent='−'+uah(b[2]);s.classList.remove('go1');s.hidden=false;void s.offsetWidth;s.classList.add('go1');
  S.buy.push(b);draw();clearTimeout(q2);q2=setTimeout(()=>count(),calm()?0:350);clearTimeout(q);q=setTimeout(()=>{s.hidden=true},2600)}
 const stop=()=>{clearTimeout(q);clearTimeout(q2);$('stub').hidden=true};
-function show(k){aim=true;document.querySelector('main').scrollTop=0;stop();hush();mode='demo';W=0;openDay=null;tellMsg();S=EX[k][1]();shown=null;draw();count();if(k==='taxi')q=setTimeout(()=>pay([...TAXI]),1500)}
+function show(k){aim=true;document.querySelector('main').scrollTop=0;stop();hush();mode='demo';per={k:'w',o:0};tellMsg();S=EX[k][1]();shown=null;draw();count();if(k==='taxi')q=setTimeout(()=>pay([...TAXI]),1500)}
 
 /* справи */
 const hush=()=>{clearTimeout(tt);$('toast').hidden=true};
@@ -144,7 +137,7 @@ const unhide=i=>{delete hid[i];keep('hidden')};
 const LOCK={guests:'Тут є гості, тож змінюй цю подію в календарі.',other:'Цю подію створив не ти, тож змінюй її в календарі.',mail:'Ця подія прийшла з пошти, тож змінюй її в календарі.',series:'Повторювані справи видаляй у календарі.'};
 const lockOf=e=>(e.attendees||[]).some(a=>!a.self)?'guests':e.organizer&&!e.organizer.self?'other':/^from_?gmail$/i.test(e.eventType||'')?'mail':'';
 const tick=/^✅\s*/,pend=new Map();let wq=Promise.resolve(),wn=0;
-const seen=j=>{const o=mov.get(j.id);if(o)j={...j,day:o.day,h:o.h,e:o.h?addMin(o.day,o.h,o.m).slice(11,16):'',m:o.m,s:o.s};return pend.has(j.id)?{...j,d:pend.get(j.id).v}:j};
+const seen=j=>{const o=mov.get(j.id),nm=ren.get(j.id);if(nm)j={...j,t:nm.t};if(o)j={...j,day:o.day,h:o.h,e:o.h?addMin(o.day,o.h,o.m).slice(11,16):'',m:o.m,s:o.s};return pend.has(j.id)?{...j,d:pend.get(j.id).v}:j};
 function done(i,v){const j=job(i);if(!j)return;if(j.lock){tell(LOCK[j.lock],true);return}
  const op={v,at:0};pend.set(i,op);wn++;draw();
  wq=wq.then(()=>pend.get(i)===op?mark(i,v):0).then(()=>{op.at=Date.now()},e=>{if(pend.get(i)!==op)return;pend.delete(i);back=null;if(!demo()){draw();const c=e?.code;tell('Не записалось у календар, повернув як було. '+(DENY.includes(c)?'Увійди ще раз.':c==='lock'?LOCK[e.why]:c==='gone'?'Цієї події там уже немає.':c==='wide'?'Відмітка стала на всі дні цієї справи, тож я її зняв. Познач її в календарі.':'Спробуй ще раз.'),true)}}).then(()=>{if(!--wn&&!demo())loadCal()})}
@@ -160,7 +153,7 @@ async function mark(i,v){const m=await bridge();if(!m)throw{code:'none'};
   oneDay=true}}
 let oneDay=false;
 /* запис лишається поверх, доки календар не покаже те саме */
-const settle=()=>{gone.forEach((g,i)=>{if(g.at&&(!R.some(z=>z.id===i)||Date.now()-g.at>6e4))gone.delete(i)});pend.forEach((op,i)=>{const j=R.find(z=>z.id===i);if(op.at&&(!j||j.d===op.v||Date.now()-op.at>6e4))pend.delete(i)});mov.forEach((op,i)=>{const j=R.find(z=>z.id===i);if(op.at&&(!j||j.s===op.s||Date.now()-op.at>6e4))mov.delete(i)})};
+const settle=()=>{gone.forEach((g,i)=>{if(g.at&&(!R.some(z=>z.id===i)||Date.now()-g.at>6e4))gone.delete(i)});pend.forEach((op,i)=>{const j=R.find(z=>z.id===i);if(op.at&&(!j||j.d===op.v||Date.now()-op.at>6e4))pend.delete(i)});mov.forEach((op,i)=>{const j=R.find(z=>z.id===i);if(op.at&&(!j||j.s===op.s||Date.now()-op.at>6e4))mov.delete(i)});ren.forEach((op,i)=>{const j=R.find(z=>z.id===i);if(op.at&&(!j||j.t===op.t||Date.now()-op.at>6e4))ren.delete(i)})};
 
 /* ПЕРЕНЕСТИ. Записую одразу, «Скасувати» повертає попередній час тим самим шляхом. Перед записом читаю подію заново:
    чужу, з гостями, повторювану або вже перенесену кимось не чіпаю. Тривалість лишається. mov: нове місце справи, доки календар не покаже те саме. */
@@ -181,6 +174,27 @@ async function shift(i,op){const m=await bridge();if(!m)throw{code:'none'};const
  let x;try{const r=(await m.callTool(CAL,'update_event',a,{cache:false}))?.payload;x=r?.event||r}
  catch(z){if(DENY.includes(z?.code)||['tool_error','bad_request','rate_limited'].includes(z?.code))throw z;x=await fetchEv(m,i);if(startOf(x)!==op.s)throw z}
  if(!x?.start)x=await fetchEv(m,i);if(startOf(x)!==op.s)throw{code:'odd'}}
+/* ПЕРЕЙМЕНУВАТИ. Той самий шлях, що й перенесення: читаю подію заново, міняю лише назву, ✅ лишається на місці.
+   Чужу, з гостями, повторювану або вже кимось перейменовану не чіпаю. ren: нова назва, доки календар не покаже те саме. */
+const ren=new Map(),title=e=>String(e.summary||'').replace(tick,'')||'Без назви',plain=t=>String(t).replace(/\s+/g,' ').trim().replace(/^(✅\s*)+/,'').slice(0,200);
+const noName=j=>j.lock?LOCK[j.lock]:j.series?'Повторювану справу поки перейменуй у календарі: я ще не перевірив, що зміниться лише один день.':'';
+function rename(i,to,quiet){const j=job(i),t=plain(to);if(!j||!t||t===j.t)return;const was=j.t;
+ if(demo()){change(()=>{job(i).t=t},`Нова назва: ${t}`);return}
+ const no=noName(j);if(no){tell(no,true);return}
+ const old=ren.get(i),op={t,at:0,ok:[...(old?old.ok:[R.find(z=>z.id===i)?.t]),was]};ren.set(i,op);wn++;rvs={};
+ draw();if(quiet)tell(`Повертаю назву: ${t}`,true);else{back=()=>rename(i,was,true);tell(`Нова назва: ${t}`)}
+ wq=wq.then(()=>ren.get(i)===op?retitle(i,op):0).then(()=>{op.at=Date.now()},
+  e=>{if(ren.get(i)!==op)return;ren.delete(i);back=null;if(demo())return;draw();const c=e?.code;tell('Не перейменувалось. '+(DENY.includes(c)?'Увійди ще раз.':c==='lock'?e.why==='series'?'Повторювані справи перейменовуй у календарі.':LOCK[e.why]:c==='gone'?'Цієї події в календарі вже немає.':c==='moved'?'Її тим часом назвали інакше в календарі, показую як там.':'Спробуй ще раз.'),true)}).then(()=>{if(!--wn&&!demo())loadCal()})}
+async function retitle(i,op){const m=await bridge();if(!m)throw{code:'none'};const e=await fetchEv(m,i);if(e.status==='cancelled')throw{code:'gone'};
+ const why=lockOf(e)||(e.recurringEventId||e.recurrence||e.recurrenceData?'series':'');if(why)throw{code:'lock',why};if(title(e)===op.t)return;if(!op.ok.includes(title(e)))throw{code:'moved'};
+ const summary=(tick.test(e.summary||'')?'✅ ':'')+op.t;
+ try{await m.callTool(CAL,'update_event',{eventId:i,summary},{cache:false})}
+ catch(z){if(DENY.includes(z?.code)||['tool_error','bad_request','rate_limited'].includes(z?.code))throw z;if((await fetchEv(m,i)).summary!==summary)throw z}}
+function nameSheet(i){const j=job(i);if(!j)return;const no=demo()?'':noName(j);if(no){tell(no,true);return}
+ sheet(`<h2 id="dt" tabindex="-1">Перейменувати</h2><form id="nf" novalidate><input id="nn" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="Назва справи" value="${esc(j.t)}"><button class="go" id="ngo">Зберегти</button></form>${demo()?'':'<p class="why">Назва зміниться і в Google Календарі.</p>'}`,true);
+ const e=$('nn'),paint=()=>{const t=plain(e.value);$('ngo').disabled=!t||t===j.t};e.oninput=paint;paint();e.focus();e.setSelectionRange(e.value.length,e.value.length);
+ $('nf').onsubmit=x=>{x.preventDefault();if($('ngo').disabled)return;const t=e.value;e.blur();D.close();rename(i,t)}}
+
 /* вікно вибору: точні день і година в заголовках, під ними швидкі кнопки; нинішні значення вже стоять */
 function moveSheet(i){const j=job(i);if(!j)return;const no=demo()?'':stuck(j);if(no){tell(no,true);return}
  const T=today(),v={day:j.day<T?T:j.day,h:j.h},pad=x=>String(x).padStart(2,'0'),D7=[...Array(8).keys()].map(k=>plus(T,k));let hh=v.h.slice(0,2),mm=v.h.slice(3);
@@ -238,12 +252,12 @@ function analysis([k,off]){const[a,b]=span(k,off),T=today(),wk=k==='w',c=cash(a,
   h+=`<div class="fl rch"><p>Витрати за день, ₴${c?.have.some(x=>x.A!==null&&x.s>x.A)?'. Контур: понад ліміт':''}</p><div class="vc">${days.map(d=>{const x=c?.days.find(q=>q.d===d),v=x?.ok?x.s:null,y=v===null?0:Math.max(v>0?3:0,v/max*92),o=v!==null&&x.A!==null&&v>x.A?(v-x.A)/max*92:0,m=on(d).length;
    return`<button${pick(d)} aria-label="${esc(dn(kd(d)))}: ${v===null?'витрат не видно':uah(v)}${o?', понад ліміт':''}${ok?`, зроблено ${nSpr(m)}`:''}"><b>${v===null?'?':n(v)}</b><i style="height:${Math.round(y)}px">${o?`<u style="height:${Math.round(o)}px"></u>`:''}</i><em>${esc(dn(kd(d),'short').toLowerCase())}</em><s class="${m?'':'no'}">${ok?m||'':''}</s></button>`}).join('')}</div><p>Зроблено справ за день</p>${hd&&hi&&hd.n>1?`<p class="fact">${hd.d===hi.d?`І справ, і витрат найбільше ${win(hd.d)}.`:`Найбільше справ ${win(hd.d)}, найбільше витрат ${win(hi.d)}.`}</p>`:''}</div>`}
  else if(ok)h+=`<div class="fl cal"><p>Зроблено справ за день: що більший кружечок, то більше</p><div class="cg">${['пн','вт','ср','чт','пт','сб','нд'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat((new Date(a+'T12:00Z').getUTCDay()+6)%7)}${days.map(d=>{const m=on(d).length,y=c?.days.find(q=>q.d===d)?.x.length;return`<button${pick(d)}${m||y?'':' disabled'} aria-label="${esc(dm(kd(d)))}: ${m?`зроблено ${nSpr(m)}`:'нічого не відмічено'}"${d===T?' class="tdy"':''}><i style="--r:${m?Math.round(16+18*Math.min(1,(m-1)/Math.max(1,top-1))):5}px"></i><em>${kd(d).getDate()}</em></button>`}).join('')}</div></div>`;
- if(sel){const x=c?.days.find(q=>q.d===sel),m=on(sel),g=!demo()&&sel===L?.key?gapRow():'';h+=`<div class="fl rday"><h3>${esc(dn(kd(sel)))}, ${esc(dm(kd(sel)))}</h3>${m.length?`<ul class="dl">${m.map(j=>`<li><span>${esc(j.t)}</span></li>`).join('')}</ul>`:''}${x?.x.length||g?`<div class="in"><ul>${x.x.map(q=>`<li><time>${esc(q[0])}</time><span>${esc(q[1])}${q[4]?` <small>вписано, ${POT[q[4].pot].toLowerCase()}</small>`:''}</span><b>−${exact(q[2])}${N}₴</b></li>`).join('')}${g}</ul></div>`:''}${m.length||x?.x.length||g?'':`<p>${x&&!x.ok?'Витрати за цей день застосунок ще не зберігав.':'Покупок і зроблених справ немає.'}</p>`}</div>`}
+ if(sel){const x=c?.days.find(q=>q.d===sel),m=on(sel),g=!demo()&&sel===L?.key?gapRow():'';h+=`<div class="fl rday"><h3>${esc(dn(kd(sel)))}, ${esc(dm(kd(sel)))}</h3>${m.length?`<ul class="dl">${m.map(j=>`<li><span>${esc(j.t)}</span></li>`).join('')}</ul>`:''}${x?.x.length||g?`<div class="in"><ul>${x.x.map(q=>`<li><time>${esc(q[0])}</time><span>${esc(q[1])}${q[4]?` <small>вписано, ${POT[q[4].pot].toLowerCase()}</small>`:''}</span><b>−${exact(q[2])}${N}₴</b></li>`).join('')}${g.replace('<span>','<time></time><span>')}</ul></div>`:''}${m.length||x?.x.length||g?'':`<p>${x&&!x.ok?'Витрати за цей день застосунок ще не зберігав.':'Покупок і зроблених справ немає.'}</p>`}</div>`}
  if(some){const lm=c.have.filter(x=>x.A!==null),al=lm.length===c.have.length,over=lm.filter(x=>x.s>x.A);let t='';
   if(al){const s=lm.reduce((q,x)=>q+x.A,0);t=`<div class="rl"><span>Разом денні ліміти</span><b>${uah(s)}</b></div><div class="rl"><span>${over.length?`Понад ліміт, ${nD(over.length)}`:'Понад ліміт'}</span><b>${over.length?uah(over.reduce((q,x)=>q+x.s-x.A,0)):'не було'}</b></div>`}
   else if(wk)t=`${lm.map(x=>`<div class="rl"><span>${esc(dn(kd(x.d)))}, ліміт ${uah(x.A)}</span><b>${uah(x.s)}</b></div>`).join('')}<p>Ліміти ${lm.length?'інших':'цих'} днів ще не збережені, тож порівняти з ними не можу.</p>`;
   if(t)h+=`<div class="fl lf">${t}</div>`;
-  const cat={},w=c.have.flatMap(x=>x.x);w.forEach(x=>{const q=demo()?WHAT[x[1]]||x[1]:x[3]||'Інше';cat[q]=(cat[q]||0)+x[2]});const cs=Object.entries(cat).sort((x,y)=>y[1]-x[1]),mx=w.reduce((q,x)=>!q||x[2]>q[2]?x:q,null);
+  const cat={},w=c.have.flatMap(x=>x.x);w.forEach(x=>{const q=kindOf(x);cat[q]=(cat[q]||0)+x[2]});const cs=Object.entries(cat).sort((x,y)=>y[1]-x[1]),mx=w.reduce((q,x)=>!q||x[2]>q[2]?x:q,null);
   if(cs.length)h+=`<div class="fl lf"><h3>На що пішло найбільше</h3>${cs.slice(0,4).map(([q,v])=>`<div class="rl"><span>${esc(q)}</span><b>${uah(v)}</b></div><i class="br" style="width:${Math.max(2,Math.round(v/cs[0][1]*100))}%"></i>`).join('')}${cs.length>4?`<div class="rl"><span>Решта</span><b>${uah(cs.slice(4).reduce((q,x)=>q+x[1],0))}</b></div>`:''}<p>Найбільша покупка: ${esc(mx[1])}, ${uah(mx[2])}.</p></div>`}
  if(ok){if(left.length){const all=rev.all===k,s=all?left:left.slice(0,5);h+=`<div class="fl lf lo"><h3>Лишилося <b>${left.length}</b></h3><ul>${s.map(j=>`<li><span>${esc(j.t)}</span><time>${esc(dn(kd(j.day),'short').toLowerCase())}, ${kd(j.day).getDate()}</time></li>`).join('')}</ul>${left.length>5?`<button data-ra="${k}">${all?'Згорнути':`Показати всі, ще ${left.length-5}`}</button>`:''}</div>`}
   if(ahead)h+=`<div class="fl lf"><div class="rl"><span>Ще попереду цього ${wk?'тижня':'місяця'}</span><b>${ahead}</b></div></div>`;
@@ -334,7 +348,11 @@ function money(){if(!mine()){sheet(`<h2 id="dt" tabindex="-1" autofocus>Зага
   ch.forEach(([k,v])=>{S[k]=v});back=()=>{Object.assign(S,was)};draw();count(true);tell(ch.length>1?'Приват і готівку оновлено':`${POT[ch[0][0]]}: ${exact(ch[0][1])}${N}₴`)}}
 document.addEventListener('click',e=>{if(e.target===D){D.close();return}const b=e.target.closest('button');if(!b||Date.now()<block)return;const d=b.dataset;
  if(d.x)D.close();
- else if(b.id==='big'){location.hash='week';route(true)}
+ else if(b.id==='big'){location.hash='week';route()}
+ else if(b.id==='sp1')daySheet(today());
+ else if(d.dy)daySheet(d.dy);
+ else if(d.pk){per={k:d.pk,o:0};week()}
+ else if(b.id==='wprev'||b.id==='wnext'){per.o=Math.max(0,per.o+(b.id==='wprev'?1:-1));week();document.querySelector('main').scrollTop=0}
  else if(b.id==='real')goLive();
  else if(b.id==='again')load(true);
  else if(b.id==='balb')money();
@@ -350,21 +368,20 @@ document.addEventListener('click',e=>{if(e.target===D){D.close();return}const b=
  else if(d.j){tray=null;if(D.open)D.close();change(()=>{const j=job(d.j);j.d=!j.d;hitId=j.d?d.j:null});document.querySelector(`[data-j="${d.j}"]`)?.focus({preventScroll:true})}
  else if(b.id==='calagain')loadCal();
  else if(b.id==='nextall'){allNext=!allNext;draw();$('nextall')?.focus()}
- else if(d.o){const j=job(d.o),i=esc(d.o);if(j)sheet(`<h2 id="dt">${esc(j.t)}</h2><p style="margin:0;font-weight:600">${esc(dayName(j.day))}${j.h?`, ${esc(j.h)}${j.e?'–'+esc(j.e):''}`:''}</p>${j.lock?`<p class="why">${LOCK[j.lock]}</p>`:`<button class="go" data-j="${i}">${j.d?'Повернути в план':'DONE, виконано'}</button>${j.d||(!demo()&&stuck(j))?'':`<button class="del" data-mv="${i}">Перенести</button>`}<button class="del" data-del="${i}">Прибрати</button>${demo()?'':`<p class="why">${j.series?'Повторюється. DONE змінить лише цей день, а «Прибрати» сховає його тільки тут, без змін у календарі. Перенести можна поки лише в самому календарі.':'«Прибрати» видалить справу і з Google Календаря.'}</p>`}`}${j.url?`<a class="open" href="${esc(j.url)}" target="_blank" rel="noopener">Відкрити в календарі</a>`:''}`)}
+ else if(d.o){const j=job(d.o),i=esc(d.o);if(j)sheet(`<h2 id="dt">${esc(j.t)}</h2><p style="margin:0;font-weight:600">${esc(dayName(j.day))}${j.h?`, ${esc(j.h)}${j.e?'–'+esc(j.e):''}`:''}</p>${j.lock?`<p class="why">${LOCK[j.lock]}</p>`:`<button class="go" data-j="${i}">${j.d?'Повернути в план':'DONE, виконано'}</button>${j.d||(!demo()&&stuck(j))?'':`<button class="del" data-mv="${i}">Перенести</button>`}${!demo()&&noName(j)?'':`<button class="del" data-nm="${i}">Перейменувати</button>`}<button class="del" data-del="${i}">Прибрати</button>${demo()?'':`<p class="why">${j.series?'Повторюється. DONE змінить лише цей день, а «Прибрати» сховає його тільки тут, без змін у календарі. Перенести чи перейменувати можна поки лише в самому календарі.':'«Прибрати» видалить справу і з Google Календаря.'}</p>`}`}${j.url?`<a class="open" href="${esc(j.url)}" target="_blank" rel="noopener">Відкрити в календарі</a>`:''}`)}
  else if(b.id==='hidb')sheet(`<h2 id="dt">Прибрано лише в застосунку</h2><ul class="buy">${P.filter(z=>hid[z.id]).map(z=>`<li><time>${esc(z.h||'')}</time><span>${esc(z.t)}</span><button class="bk1" data-back="${esc(z.id)}" aria-label="Повернути: ${esc(z.t)}">Повернути</button></li>`).join('')}</ul>`)
  else if(d.back){unhide(d.back);D.close();draw()}
  else if(b.id==='askx')answered();
  else if(b.id==='askt')talkOpen();
  else if(b.id==='askw')talkOpen(true);
  else if(d.mv){shut(true);moveSheet(d.mv)}
+ else if(d.nm)nameSheet(d.nm);
  else if(d.del){tray=null;D.close();remove(d.del)}
  else if(b.id==='mic')talkOpen();
  else if(b.id==='pen')talkOpen(true);
  else if(d.undo){if(back){back();back=null;draw();count(true)}hush()}
- else if(d.d)tapDay(b);
- else if(b.id==='wprev')turn(1);
- else if(b.id==='wnext')turn(-1)});
-const route=fresh1=>{const w=location.hash==='#week';if(w){W=0;openDay=fresh1===true?6:null;week()}$('p-week').hidden=!w;$('p-today').hidden=w;const l=document.querySelector('nav a');w?l.removeAttribute('aria-current'):l.setAttribute('aria-current','page');document.querySelector('main').scrollTop=0;path();if(!w&&known())look()};
+});
+const route=()=>{const w=location.hash==='#week';if(w){per={k:'w',o:0};week()}$('p-week').hidden=!w;$('p-today').hidden=w;const l=document.querySelector('nav a');w?l.removeAttribute('aria-current'):l.setAttribute('aria-current','page');document.querySelector('main').scrollTop=0;path();if(!w&&known())look()};
 addEventListener('hashchange',()=>{if(!(location.hash==='#week'&&!$('p-week').hidden))route()});let ow=innerWidth;addEventListener('resize',()=>{if(innerWidth!==ow){ow=innerWidth;path();askLine()}});document.fonts?.ready?.then(()=>{path();askLine()});
 $('land').innerHTML=ART.land();
 $('sunw').innerHTML=ART.sun();
@@ -574,7 +591,7 @@ async function load(ask){const me=++seq;if(!L)tellMsg('Читаю суми…');
   if(me!==seq)return;got(res);
   un=un||mcp.watchTool(DRV,TOOL,{...DOC},ev=>{if(ev.type==='data')got(ev.result);else if(/^(approval|consent)_required$/.test(ev.error?.code)){un?.();un=null}else fail(ev.error)},{refetchInterval:120000,cache:{staleTime:60000}});
  }catch(e){if(me===seq){un?.();un=null;fail(e)}}}
-function goLive(){aim=true;rvs={};stop();hush();mode='live';W=0;openDay=null;shown=null;draw();count();notes();load();loadCal()}
+function goLive(){aim=true;rvs={};stop();hush();mode='live';per={k:'w',o:0};shown=null;draw();count();notes();load();loadCal()}
 
 /* оновлення сторінки не стирає приклад, який людина правила; справжні суми сюди не потрапляють */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...(demo()?{S}:{}),said,rows,odd,part1}));

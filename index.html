@@ -37,7 +37,7 @@ p{margin:6px 0}
 #sunw{position:absolute;right:20px;top:6px;width:118px}.sun{width:100%;height:auto;stroke-width:1.9}#sunb{transition:transform .8s ease-out}
 .big{display:flex;align-items:baseline;width:max-content;max-width:100%;text-align:left;font-weight:800;line-height:.8;letter-spacing:-.055em;white-space:nowrap;margin:24px 0 12px;--z:min(92px,calc((min(100vw,488px) - 72px)/(var(--l,5)*.57 + .55)));font-size:var(--z);border-radius:10px}
 .big small{font-size:.5em;letter-spacing:0;margin-left:.16em}
-#sp1{display:flex;align-items:center;gap:9px;margin:0;font-size:15px;line-height:1.3;min-height:20px}#sp1 svg{width:7px;height:11px;stroke-width:2.4}
+#sp1{display:flex;align-items:center;gap:9px;margin:-12px 0;font-size:15px;font-weight:500;line-height:1.3;min-height:44px;text-align:left}#sp1:disabled{color:inherit;cursor:default}#sp1 svg{width:7px;height:11px;stroke-width:2.4}
 #hero.low{padding:10px 20px 12px}#hero.low #sunw{width:84px}#hero.low .big{margin:12px 0 9px;font-size:min(64px,var(--z))}
 .minus .big{background:var(--k);color:var(--p);padding:.14em .16em .12em .12em;margin-left:-8px!important;font-size:calc(var(--z)*.86)}.minus#hero.low .big{font-size:min(56px,calc(var(--z)*.86))}
 .blank .big small,.bal:disabled svg{visibility:hidden}.big:disabled,.bal:disabled{color:inherit;cursor:default}
@@ -97,19 +97,12 @@ nav a{color:inherit;text-decoration:none;min-height:48px;display:grid;align-item
 nav a[aria-current]{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:7px}
 nav button,.say{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:2.5px solid var(--k);background:var(--p)}nav svg,.say svg{width:25px;height:25px;stroke-width:2.1}#mic,.say{background:var(--k);color:var(--p)}
 
-/* тиждень */
-.pg{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;margin:-4px 0 6px;text-align:center}
-.pg h1{font-size:21px}.pg button{min-height:48px;display:grid;place-items:center}.pg button[hidden]{display:grid!important;visibility:hidden}.pg svg{width:12px;height:20px;stroke-width:3.4}
-.hd{padding:14px 0 12px}.hd>p{margin:0 20px}.sp{font-weight:800;font-size:clamp(50px,16vw,72px);line-height:1;letter-spacing:-.05em;white-space:nowrap}.sp small{font-size:.5em}
-.m,.lim{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) 78px 12px;gap:9px;padding:0 18px 0 16px;align-items:center;text-align:left}
-.lim{font-size:14px;margin-top:8px}.lim span{grid-column:2;width:max-content;margin-left:clamp(0px,calc(var(--p2) - var(--w)/2),calc(100% - var(--w)))}
-.m{min-height:52px;padding-bottom:4px}.m strong{font-size:17px;font-weight:800;letter-spacing:-.02em}.m .a{text-align:right;white-space:nowrap}
-.now .m strong:first-child{background:var(--k);color:var(--p);border-radius:7px;padding:3px 0;text-align:center}
-.s{align-self:stretch;position:relative;display:flex;align-items:center}.s.ln::after{content:"";position:absolute;top:0;bottom:-4px;left:var(--p2);border-left:2.5px dotted}
-.s i{height:20px;background:var(--k)}.s i+i{border:2px solid;background:repeating-linear-gradient(135deg,var(--k) 0 2px,var(--p) 2px 6px)}
-.s .far{border-right:0;-webkit-mask:linear-gradient(90deg,#000 70%,#0000);mask:linear-gradient(90deg,#000 70%,#0000)}
-.day.o .a{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}.day.z .a{font-weight:500}
-.m svg{width:12px;stroke-width:2.2;transition:transform .2s}.m[aria-expanded=true] svg{transform:rotate(180deg)}
+/* витрати: статистика за період і список одного дня */
+.pg{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;margin:14px 0 10px;text-align:center}.pg h1{font-size:23px}.pg button{min-height:48px;display:grid;place-items:center}.pg button[hidden]{display:grid!important;visibility:hidden}.pg svg{width:12px;height:20px;stroke-width:3.4}
+.sp{margin:0;font-weight:800;font-size:clamp(46px,15vw,66px);line-height:1;letter-spacing:-.05em;white-space:nowrap}.sp small{font-size:.5em}#wavg:empty,#wno:empty{display:none}#stat h2{font-size:22px;margin:28px 0 8px}#wno{margin-top:14px;font-size:15px}
+#wk ul,.dd ul{list-style:none;margin:0;padding:0}#wk li{border-top:1.5px solid var(--t)}#wk li>*{display:flex;width:100%;justify-content:space-between;align-items:center;gap:14px;min-height:48px;text-align:left;font-size:17px}#wk b,.dd b{font-weight:700;white-space:nowrap}#wk button span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.dd li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;font-size:18px;line-height:1.25;border-top:1.5px solid var(--t)}.dd li span,.dd li button{flex:1;overflow-wrap:anywhere}.dd small{font-size:14px;font-weight:500}.dd .gp{font-size:15px}.dd .tot{display:flex;justify-content:space-between;margin:0;padding-top:11px;border-top:3px solid;font-size:18px;font-weight:800}
+#nn{display:block;width:100%;min-height:56px;padding:0 12px;border:2.5px solid;border-radius:12px;background:#fff;font-size:19px;font-weight:700}
 .in{padding:0 20px 14px}.in ul{list-style:none;margin:0;padding:0}.in li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;font-size:16px;border-top:1.5px solid var(--t)}.in li b,.buy strong{font-weight:700;white-space:nowrap}
 .in time{font-size:15px}.in p{display:flex;justify-content:space-between;margin:0;padding:10px 0 0;border-top:2.5px solid;font-weight:800}
 
@@ -166,7 +159,7 @@ dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14p
  <div id="hint" hidden></div>
  <div class="way" id="way"><svg class="line" id="line" aria-hidden="true"></svg>
   <div class="nm"><b id="nm"></b></div>
-  <div class="fl" id="hero"><h1 id="hh">Доступно<br>сьогодні</h1><div id="sunw"></div><button class="big" id="big"><span id="sum" aria-live="polite"></span><small>₴</small></button><p id="sp1"><span id="spent"></span><svg id="spchev" viewBox="0 0 8 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg></p><div id="stub" hidden><span></span><span></span></div></div>
+  <div class="fl" id="hero"><h1 id="hh">Доступно<br>сьогодні</h1><div id="sunw"></div><button class="big" id="big"><span id="sum" aria-live="polite"></span><small>₴</small></button><button id="sp1" aria-label="Показати, на що пішло"><span id="spent"></span><svg id="spchev" viewBox="0 0 8 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg></button><div id="stub" hidden><span></span><span></span></div></div>
   <div class="fl"><button class="bal" id="balb"><span>Загальний баланс</span><b id="bal"></b><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1 1l5 5-5 5"/></svg></button></div>
   <div id="jobs" role="group" aria-label="План на сьогодні"></div>
  </div>
@@ -174,11 +167,9 @@ dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14p
  <div id="hidn"></div>
 </section>
 <section id="p-week" hidden>
- <div class="pg"><button id="wprev" aria-label="Попередні сім днів"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2l-8 8 8 8"/></svg></button><h1 id="wh" aria-live="polite"></h1><button id="wnext" aria-label="Наступні сім днів"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
- <div class="way" id="wway"><svg class="line" id="wline" aria-hidden="true"></svg>
-  <div class="fl hd"><p>Витрачено</p><p class="sp" id="ws"></p><div class="lim" id="lim"><span></span></div></div>
-  <div id="wk"></div>
- </div>
+ <div class="pk two" role="group" aria-label="Період"><button data-pk="w">Тиждень</button><button data-pk="m">Місяць</button></div>
+ <div id="stat"><div class="pg"><button id="wprev" aria-label="Раніше"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2l-8 8 8 8"/></svg></button><h1 id="wh" aria-live="polite"></h1><button id="wnext" aria-label="Пізніше"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button></div>
+  <p>Витрачено</p><p class="sp" id="ws"></p><p id="wavg"></p><div id="wcat"></div><div id="wk"></div><p id="wno"></p></div>
  <button class="del" id="payw" data-pay="1" hidden>Записати витрату</button>
 </section>
 <div id="ft"><span id="src"></span><button id="setb">Налаштування</button></div>
@@ -190,5 +181,5 @@ dialog.up{margin:0 auto auto;padding:max(20px,env(safe-area-inset-top)) 20px 14p
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="gate"><div id="gatef"></div></div>
 <dialog id="set" aria-labelledby="seth"></dialog>
-<script src="config.js?v=9f55c354b3"></script><script src="demo.js?v=9f55c354b3"></script><script src="bridge.js?v=9f55c354b3"></script><script src="art.js?v=9f55c354b3"></script><script src="app.js?v=9f55c354b3"></script><script src="shell.js?v=9f55c354b3"></script>
+<script src="config.js?v=f7d234d2a1"></script><script src="demo.js?v=f7d234d2a1"></script><script src="bridge.js?v=f7d234d2a1"></script><script src="art.js?v=f7d234d2a1"></script><script src="app.js?v=f7d234d2a1"></script><script src="shell.js?v=f7d234d2a1"></script>
 </body></html>
