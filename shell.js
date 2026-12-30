@@ -9,14 +9,17 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;hint();p
 
 /* вхід */
 const gate=$('gate');let step='load',err='';
-function door(){gate.hidden=step==='in';document.querySelectorAll('main,footer').forEach(e=>{e.inert=step!=='in'});if(step==='in')return;
- $('gatef').innerHTML=step==='load'?'<h1>Стежка</h1><p>Відкриваю…</p>':step==='net'?`<h1>Стежка</h1><p>${esc(err)}</p><button class="go" data-g="again">Спробувати ще раз</button>`
+/* заставка стоїть, доки екран не готовий цілком: і суми, і справи */
+let slow=0,late=false;const wait=()=>{clearTimeout(slow);late=false;slow=setTimeout(()=>{late=true;if(step==='load')door();slow=setTimeout(()=>{if(step==='load'&&S.info())inn()},9000)},3000)},inn=()=>{if(step!=='load')return;clearTimeout(slow);step='in';door();after()};
+addEventListener('stezhka-whole',()=>{if(S.info())inn()});addEventListener('stezhka-cover',()=>{if(step!=='in')return;step='load';wait();door()});
+function door(){gate.hidden=step==='in';gate.classList.toggle('load',step==='load');document.querySelectorAll('main,footer').forEach(e=>{e.inert=step!=='in'});if(step==='in')return;
+ $('gatef').innerHTML=step==='load'?`<img src="icons/icon-192.png" width="112" height="112" alt="Стежка"><p role="status">${late?'Збираю день…':''}</p>`:step==='net'?`<h1>Стежка</h1><p>${esc(err)}</p><button class="go" data-g="again">Спробувати ще раз</button>`
   :step==='ask'?`<h1>Стежка</h1><p>Щоб увійти, надішлю код на твою пошту. Адресу я знаю.</p>${err?`<p class="er" role="alert">${esc(err)}</p>`:''}<button class="go" data-g="send"${busy?' disabled':''}>${busy?'Надсилаю…':'Надіслати код'}</button>`
   :`<h1>Код із пошти</h1><p>Шість цифр, діє 10 хвилин.</p><form id="gform"><input id="gc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-label="Код"${busy?' disabled':''}>${err?`<p class="er" role="alert">${esc(err)}</p>`:''}<button class="go"${busy?' disabled':''}>${busy?'Входжу…':'Увійти'}</button></form><button class="x" data-g="send">Надіслати інший код</button>`;
  $('gc')?.focus()}
 const nm=()=>`${S.phone?'iPhone':/Android/.test(navigator.userAgent)?'Android':'Комп\'ютер'}${home()?', застосунок':', браузер'}`;
-async function run(f,next){busy=true;err='';door();try{await f();step=next}catch(e){err=e.code==='network'?'Немає зв\'язку. Перевір інтернет і спробуй ще раз.':e.message&&/[а-яіїє]/i.test(e.message)?e.message:'Не вийшло. Спробуй ще раз.'}busy=false;door();if(step==='in')after()}
-async function begin(){if(!S.has()){step='ask';door();return}step='load';door();try{await S.enter();step='in';door();after()}catch(e){if(e.code==='needs_reauth'){step='ask';err=''}else{step='net';err='Немає зв\'язку із сервером.'}door()}}
+async function run(f,next){busy=true;err='';door();try{await f();if(next==='in'){if(S.done){location.reload();return}step='load';wait()}else step=next}catch(e){err=e.code==='network'?'Немає зв\'язку. Перевір інтернет і спробуй ще раз.':e.message&&/[а-яіїє]/i.test(e.message)?e.message:'Не вийшло. Спробуй ще раз.'}busy=false;door();if(step==='in')after()}
+async function begin(){if(!S.has()){step='ask';door();return}step='load';wait();door();if(S.done&&S.info())inn();try{await S.enter();if(S.done)inn();else hint()}catch(e){if(e.code==='needs_reauth'){step='ask';err='';door()}else if(!S.info()){clearTimeout(slow);step='net';err='Немає зв\'язку із сервером.';door()}else if(S.done)inn()}}
 gate.addEventListener('click',e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(busy||!g)return;if(g==='again')begin();else run(()=>S.code(),'code')});
 gate.addEventListener('submit',e=>{e.preventDefault();const c=$('gc').value;if(!busy&&c.replace(/\D/g,'').length===6)run(()=>S.login(c,nm()),'in');else{err='Потрібні шість цифр.';door()}});
 addEventListener('stezhka-login',()=>{if(step==='in'){$('set').close?.();step='ask';err='Вхід більше не діє, увійди ще раз.';door()}});
@@ -49,7 +52,8 @@ D.addEventListener('change',e=>{const k=e.target.dataset.p;if(!k)return;const v=
 /* нова версія підхоплюється сама: питаю сторінку, коли застосунок відкрили або повернулись до нього */
 const V=x=>(x.match(/shell\.js\?v=(\w+)/)||[])[1],mineV=V(document.documentElement.innerHTML);let seenV=0;
 async function fresh(){if(!mineV||document.hidden||Date.now()-seenV<3e5)return;seenV=Date.now();
- try{const v=V(await(await fetch('./index.html',{cache:'no-cache'})).text());if(!v||v===mineV||document.querySelector('dialog[open]')||sessionStorage.getItem('stezhka-v')===v)return;sessionStorage.setItem('stezhka-v',v);location.reload()}catch(e){}}
+ try{const v=V(await(await fetch('./index.html',{cache:'no-cache'})).text());if(!v||v===mineV||document.querySelector('dialog[open]')||sessionStorage.getItem('stezhka-v')===v)return;sessionStorage.setItem('stezhka-v',v);
+ const w=navigator.serviceWorker?.controller;if(w)await new Promise(z=>{const c=new MessageChannel();c.port1.onmessage=z;setTimeout(z,15000);w.postMessage('renew',[c.port2])});if(!document.querySelector('dialog[open]'))location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',fresh);
 door();begin();setTimeout(fresh,4000);
 }

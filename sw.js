@@ -1,7 +1,20 @@
-/* Лише сповіщення. Нічого не зберігає для роботи без інтернету. Сповіщення приходить порожнім, тож через сервери Google чи Apple не йде ні сума, ні назва:
+/* 1. ЗАПУСК. Тримає на телефоні саму оболонку застосунку (сторінку, код, шрифт, значки), тож він відкривається одразу, навіть із поганим зв'язком.
+   Сум і справ тут немає. Нову версію бере у фоні цілком і лише тоді замінює стару. */
+const SHELL='stezhka-shell',PAGE=new URL('./',self.registration.scope).href,FONTS=['fonts/rubik-cyr-ext.woff2','fonts/rubik-cyr.woff2','fonts/rubik-lat.woff2','icons/icon-192.png'];
+async function renew(){const r=await fetch(PAGE+'index.html',{cache:'no-cache'});if(!r.ok)throw Error('page');const h=await r.clone().text(),js=[...h.matchAll(/<script src="([\w.]+\.js\?v=\w+)"/g)].map(m=>PAGE+m[1]);if(!js.length)throw Error('shape');
+ const c=await caches.open(SHELL),old=await c.match(PAGE);if(old&&await old.text()===h)return;
+ const all=[...js,...FONTS.map(f=>PAGE+f)],got=await Promise.all(all.map(async u=>{if(js.includes(u)||!await c.match(u)){const x=await fetch(u);if(!x.ok)throw Error(u);return[u,x]}}));
+ for(const g of got)if(g)await c.put(...g);await c.put(PAGE,r);
+ for(const k of await c.keys())if(k.url!==PAGE&&!all.includes(k.url))await c.delete(k)}
+self.addEventListener('message',e=>{if(e.data==='renew')e.waitUntil(renew().then(()=>e.ports[0]?.postMessage('ok'),()=>e.ports[0]?.postMessage('no')))});
+self.addEventListener('fetch',e=>{const q=e.request,u=q.url.split('#')[0];if(q.method!=='GET'||!u.startsWith(PAGE))return;
+ if(q.mode==='navigate'){const p=u.split('?')[0];if(p!==PAGE&&p!==PAGE+'index.html')return;const c=caches.open(SHELL).then(c=>c.match(PAGE));e.respondWith(c.then(r=>r||fetch(q)));e.waitUntil(c.then(()=>renew()).catch(()=>{}));return}
+ if(/\.js\?v=\w+$/.test(u)||FONTS.some(f=>u===PAGE+f))e.respondWith(caches.open(SHELL).then(c=>c.match(u)).then(r=>r||fetch(q)))});
+
+/* 2. СПОВІЩЕННЯ. Сповіщення приходить порожнім, тож через сервери Google чи Apple не йде ні сума, ні назва:
    телефон сам питає твій сервер, що сталося, і складає текст тут. Не вийшло спитати: текст без суми. */
 self.window=self;try{importScripts('config.js')}catch(e){}
-self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil?.(renew().catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 const uah=x=>(Math.round(x*100)/100).toLocaleString('uk-UA',{minimumFractionDigits:Math.round(x*100)%100?2:0,maximumFractionDigits:2}).replace(/\s/g,'\u00a0')+'\u00a0₴',HOME='./';
 /* ТЕКСТИ. Змінити слова можна тут */

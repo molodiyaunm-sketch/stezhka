@@ -6,18 +6,23 @@ const fail=(code,message,retryable)=>Object.assign(new Error(message||code),{cod
 /* сповіщення складає окремий фоновий скрипт, а він бачить лише це сховище: кладу туди той самий ключ входу, на виході прибираю */
 const share=v=>{try{if(API&&window.caches)caches.open('stezhka').then(c=>v?c.put('token',new Response(v)):c.delete('token')).catch(()=>{})}catch(e){}};
 let token=store.get(KEY),boot=null,open;share(token);const ready=new Promise(z=>{open=z});
+/* останній екран лежить поруч із ключем входу, лише на цьому телефоні, і зникає разом із ним */
+const SNAP='stezhka-snap';let snap=null,arrive,fromSnap=false;const arrived=new Promise(z=>{arrive=z});
+if(API&&token)try{const s=JSON.parse(store.get(SNAP));if(s?.v===1)snap=s}catch(e){}else store.set(SNAP,null);
+const keepSnap=o=>{if(!API||!token)return;snap={...snap,...o,v:1};store.set(SNAP,JSON.stringify(snap))},forget=()=>{token=null;snap=null;store.set(KEY,null);store.set(SNAP,null);share(null)};
+if(snap?.boot?.state){boot=snap.boot;fromSnap=true;open()}
 async function net(body,wait=45000){const c=new AbortController(),t=setTimeout(()=>c.abort(),wait);let r;
  /* text/plain: такий запит браузер шле без попередньої перевірки, якої Apps Script не вміє */
  try{const x=await fetch(API,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});r=await x.json()}
  catch(e){throw fail('network','Немає зв\'язку із сервером.',!['create_event'].includes(body.tool))}finally{clearTimeout(t)}
  if(r?.ok)return r;throw fail(r?.code||'server',r?.message,r?.retryable)}
 async function call(what,more){if(!API)return window.STEZHKA_DEMO(what,more||{});
- try{return await net({...more,do:what,t:token})}catch(e){if(e.code==='login'){token=null;store.set(KEY,null);share(null);dispatchEvent(new Event('stezhka-login'));throw fail('needs_reauth')}throw e}}
+ try{return await net({...more,do:what,t:token})}catch(e){if(e.code==='login'){forget();dispatchEvent(new Event('stezhka-login'));throw fail('needs_reauth')}throw e}}
 /* той самий вигляд, до якого звикли екрани */
 const mcp={callTool:async(s,tool,args)=>({payload:(await call('tool',{tool,args})).payload}),
  watchTool(s,tool,args,cb,o={}){let on=true,busy=false,at=Date.now();const go=async()=>{if(!on||busy||document.hidden)return;busy=true;try{const r=await mcp.callTool(s,tool,args);at=Date.now();if(on)cb({type:'data',result:r})}catch(error){if(on)cb({type:'error',error})}busy=false},
    t=setInterval(go,Math.max(6e4,o.refetchInterval||12e4)),v=()=>{if(!document.hidden&&Date.now()-at>2e4)go()};document.addEventListener('visibilitychange',v);return()=>{on=false;clearInterval(t);document.removeEventListener('visibilitychange',v)}}};
-const db={doc:path=>{const key=path.split('/').pop();return{set:async value=>{await call('save',{key,value});boot.state[key]=value},onSnapshot(cb){const send=()=>cb({exists:!!boot.state[key],data:()=>boot.state[key],metadata:{}});setTimeout(send,0);addEventListener('stezhka-state',send);return()=>removeEventListener('stezhka-state',send)}}}};
+const db={doc:path=>{const key=path.split('/').pop();return{set:async value=>{boot.state[key]=value;keepSnap({boot});if(fromSnap)await arrived;await call('save',{key,value});boot.state[key]=value;keepSnap({boot})},onSnapshot(cb){/* видалення зі збереженого не починаю: спершу питаю сервер */const send=()=>{const v=fromSnap&&key==='removing'?null:boot.state[key];cb({exists:!!v,data:()=>v,metadata:{snap:fromSnap}})};setTimeout(send,0);addEventListener('stezhka-state',send);return()=>removeEventListener('stezhka-state',send)}}}};
 const sample={json:async(prompt,o={})=>{const r=call('split',{prompt}),stop=new Promise((_,no)=>o.signal?.addEventListener('abort',()=>no(fail('cancelled'))));return(await Promise.race([r,stop])).out}};
 
 /* ГОЛОС. Є ключ Cloudflare: записую й розпізнаю на сервері, однаково на Android та iPhone.
@@ -49,12 +54,12 @@ function wav(parts,n,rate){const all=new Float32Array(n);let o=0;parts.forEach(p
  for(let i=0;i<len;i++){const a=Math.floor(i*k),b=Math.max(a+1,Math.min(n,Math.floor((i+1)*k)));let s=0;for(let j=a;j<b;j++)s+=all[j];v.setInt16(44+i*2,Math.max(-1,Math.min(1,s/(b-a)))*32767,true)}
  const u=new Uint8Array(v.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 let ear;
-window.claude={use:async n=>{await ready;return n==='mcp'?mcp:n==='db'?db:n==='sample'?(boot.ai?sample:null):n==='dictation'?(ear===undefined?ear=voice():ear):null}};
+window.claude={use:async n=>{if(n==='mcp'&&token)return mcp;await ready;return n==='mcp'?mcp:n==='db'?db:n==='sample'?(boot.ai?sample:null):n==='dictation'?(ear===undefined?ear=voice():ear):null}};
 
-async function enter(){boot=await call('boot');boot.state=boot.state||{};open();dispatchEvent(new Event('stezhka-ready'));return boot}
+async function enter(){let b;try{b=await call('boot')}catch(e){arrive();throw e}b.state=b.state||{};boot=boot?Object.assign(boot,b):b;fromSnap=false;arrive();keepSnap({boot});open();dispatchEvent(new Event('stezhka-ready'));dispatchEvent(new Event('stezhka-state'));return boot}
 /* інший пристрій міг відповісти на питання дня: підтягую пам'ять, коли застосунок знову на екрані */
-let last=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||!boot||Date.now()-last<3e4)return;last=Date.now();call('boot').then(b=>{Object.assign(boot,b);dispatchEvent(new Event('stezhka-state'))},()=>{})});
-window.STEZHKA={demo:!API,phone,call,enter,info:()=>boot,has:()=>!API||!!token,
+let last=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||!boot||Date.now()-last<3e4)return;last=Date.now();call('boot').then(b=>{Object.assign(boot,b);fromSnap=false;keepSnap({boot});dispatchEvent(new Event('stezhka-state'))},()=>{})});
+window.STEZHKA={demo:!API,phone,call,enter,info:()=>boot,snap:{get:()=>snap,put:keepSnap},has:()=>!API||!!token,
  code:()=>net({do:'code'}),login:async(code,name)=>{token=(await net({do:'login',code,name})).token;store.set(KEY,token);share(token);return boot?(Object.assign(boot,await call('boot')),dispatchEvent(new Event('stezhka-state')),boot):enter()},
- out:async all=>{try{await call(all?'logout_all':'logout')}finally{token=null;store.set(KEY,null);share(null);location.reload()}},wav};
+ out:async all=>{try{await call(all?'logout_all':'logout')}finally{forget();location.reload()}},wav};
 }

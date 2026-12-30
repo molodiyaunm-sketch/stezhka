@@ -57,6 +57,18 @@ function count(mark){cancelAnimationFrame(raf);const to=[left(),known()?total():
  if(!from||calm()||from.includes(null)||to.includes(null)||(from[0]===to[0]&&from[1]===to[1])){put(to);return}
  const t0=performance.now(),f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/800)),q=1-(1-k)**3;put(k<1?from.map((x,i)=>Math.round(x+(to[i]-x)*q)):to);if(k<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 
+/* ШВИДКИЙ ЗАПУСК. Застосунок пам'ятає на телефоні останній екран цього дня й відкривається з ним, а свіже приходить слідом.
+   Вчорашнє як сьогоднішнє не показую: без запису за сьогодні екран чекає під заставкою, доки прийде все разом. На сторінці без STEZHKA нічого з цього немає. */
+let rawM=null,oldL=null,oldR=null,cached=false,answ=false,st1=0;
+const box=()=>window.STEZHKA?.snap;
+function wake(){const s=box()?.get();if(!s)return;
+ try{if(s.money){const d=readDoc(s.money);if(d.key===today()){L=d;cached=true}else oldL=d;rawM=s.money}}catch(e){}
+ if(Array.isArray(s.jobs)){const T=today(),l=s.jobs.filter(j=>j&&typeof j.id==='string'&&typeof j.t==='string'&&j.day>=T);if(s.day===T){R=l;cal={st:'ok'};calDay=T}else oldR=l}}
+function save(){clearTimeout(st1);st1=0;if(demo()||!box()||cal.st!=='ok'||calDay!==today())return;box().put({day:calDay,...(rawM?{money:rawM}:{}),jobs:R.map(seen).filter(j=>!gone.has(j.id))})}
+const whole=()=>demo()||dbOk&&(answ||(!!L&&fresh()))&&cal.st!=='load';
+function shown1(){const Z=window.STEZHKA;if(!Z)return;if(!Z.done&&whole()){Z.done=true;dispatchEvent(new Event('stezhka-whole'))}if(!demo()&&box()&&!st1)st1=setTimeout(save,400)}
+addEventListener('pagehide',()=>{if(st1)save()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&st1)save()});
+
 let allNext=false,hitId=null,aim=true;
 function draw(){if(!demo())P=R.map(seen);
  const ok=known(),l=left();$('big').disabled=$('balb').disabled=$('sp1').disabled=!ok;$('advb').hidden=demo()||!L?.plan||!fresh();
@@ -77,6 +89,7 @@ function draw(){if(!demo())P=R.map(seen);
  let dk='';const shown=allNext?nx:nx.slice(0,6);$('next').innerHTML=nx.length?`<h3>Далі</h3>${shown.map(j=>`${dk===(dk=j.day)?'':`<p>${esc(dayName(j.day))}</p>`}<button class="nx" data-o="${esc(j.id)}"><span>${esc(j.t)}</span>${j.h?`<time>${esc(j.h)}</time>`:''}</button>`).join('')}${nx.length>6?`<button class="nx all" id="nextall">${allNext?'Згорнути':`Показати всі, ще ${nx.length-6}`}</button>`:''}`:'';
  const hd=live?P.filter(j=>hid[j.id]):[];$('hidn').innerHTML=hd.length?`<button class="nx" id="hidb"><span>Прибрано лише в застосунку</span><time>${hd.length}</time></button>`:'';
  hold();week();path();if(aim&&(demo()||cal.st==='ok'))look();
+ $('hero').classList.toggle('stale',!demo()&&cached);shown1();
 }
 /* коли зробленого багато, екран відкривається там, де видно найближчу справу */
 function look(){aim=false;const m=document.querySelector('main'),e=$('jobs').querySelector('.now');if(!e||$('p-today').hidden||m.scrollTop>4)return;const k=e.getBoundingClientRect().bottom+40-m.getBoundingClientRect().bottom;if(k>0)m.scrollTop=k}
@@ -287,11 +300,11 @@ function answered(){window.STEZHKA_FROM='';if(demo()){S.ask=false;draw();return}
 const wait={};function keep(k){if(!dbx||!wait.on){wait[k]=1;return}const v=k==='asked'?{day:asked}:k==='review'?{w:rvOff.w||'',m:rvOff.m||''}:k==='removing'?{ids:Object.fromEntries([...gone].filter(([,g])=>!g.at).map(([i,g])=>[i,{s:g.s,t:g.t}]))}:{ids:Object.fromEntries(Object.entries(hid).filter(([,d])=>d>=plus(today(),-2)))};
  wait.n=(wait.n||0)+1;wait.q=(wait.q||Promise.resolve()).then(()=>dbx.doc('demo/'+k).set(v)).finally(()=>{wait.n--}).catch(()=>{if(k!=='removing')tell(k==='asked'?'Не вдалося запам\'ятати відповідь, питання може з\'явитись знову.':'Не вдалося запам\'ятати, прибране може повернутись.',true)})}
 (async()=>{const go=()=>{dbOk=true;if(wait.on)return;wait.on=true;['hidden','asked','removing','review'].forEach(k=>{if(wait[k])keep(k)});if(!demo())draw()},t=setTimeout(()=>{dbOk=true;if(!demo())draw()},1e4);
- try{dbx=await window.claude?.use?.('db')||null;if(!dbx){clearTimeout(t);go();return}const ok={};
-  const sub=(k,f)=>dbx.doc('demo/'+k).onSnapshot(s=>{if(s.metadata?.fromCache&&!ok[k]&&!s.exists)return;f(s.exists?s.data():{},!ok[k]);ok[k]=1;if(ok.hidden&&ok.asked&&ok.removing){clearTimeout(t);go()}if(!demo())draw()},()=>{ok[k]=1;if(ok.hidden&&ok.asked&&ok.removing){clearTimeout(t);go()}});
+ try{dbx=await window.claude?.use?.('db')||null;if(!dbx){clearTimeout(t);go();return}const ok={},ok2={};
+  const sub=(k,f)=>dbx.doc('demo/'+k).onSnapshot(s=>{if(s.metadata?.fromCache&&!ok[k]&&!s.exists)return;f(s.exists?s.data():{},!ok2[k]);ok[k]=1;if(!s.metadata?.snap)ok2[k]=1;if(ok.hidden&&ok.asked&&ok.removing){clearTimeout(t);go()}if(!demo())draw()},()=>{ok[k]=1;if(ok.hidden&&ok.asked&&ok.removing){clearTimeout(t);go()}});
   sub('hidden',(d,first)=>{const x=d.ids&&typeof d.ids==='object'?{...d.ids}:{};if(first||!wait.n)hid=first?{...x,...hid}:x});
   sub('removing',(d,first)=>{const x=d.ids&&typeof d.ids==='object'?d.ids:{};
-   if(first){Object.entries(x).forEach(([i,z])=>{if(gone.has(i)||typeof z?.s!=='string'||!(z.t>Date.now()-864e5))return;const g={s:z.s,t:Math.max(Date.now()+3000,Math.min(z.t,Date.now()+7500)+3000),old:1};gone.set(i,g);arm(i,g)});if(Object.keys(x).length)wait.removing=1}
+   if(first){Object.entries(x).forEach(([i,z])=>{if(gone.has(i)||typeof z?.s!=='string'||!(z.t>Date.now()-864e5))return;const g={s:z.s,t:Math.max(Date.now()+3000,Math.min(z.t,Date.now()+7500)+3000),old:1};gone.set(i,g);arm(i,g)});if(Object.keys(x).length){if(wait.on)keep('removing');else wait.removing=1}}
    else if(!wait.n)gone.forEach((g,i)=>{if(g.old&&!g.run&&!x[i]){clearTimeout(g.q);gone.delete(i)}})});
   sub('review',d=>{['w','m'].forEach(k=>{if(typeof d[k]==='string'&&d[k]>(rvOff[k]||''))rvOff[k]=d[k]});rvOff.ok=1});
   sub('asked',d=>{if(typeof d.day==='string'&&d.day>asked)asked=d.day});
@@ -648,8 +661,8 @@ function event(e){if(!e||e.status==='cancelled'||(e.attendees||[]).some(a=>a.sel
  return{id:String(e.id),t:raw.replace(tick,'')||'Без назви',d:tick.test(raw),lock:lockOf(e),s:startOf(e),day,h:all||d0<T?'':s.slice(11),e:all?'':f.slice(11),series:!!e.recurringEventId,rid:e.recurringEventId||'',m:all?0:Math.max(5,Math.round((Date.parse(e.end?.dateTime||e.start.dateTime)-Date.parse(e.start.dateTime))/6e4)),stay:d0<T||(all?f>plus(s,1):Date.parse(e.end?.dateTime)-Date.parse(e.start.dateTime)>=864e5)||/focus|office|location|birthday|gmail/i.test(e.eventType||''),rec:!!e.recurringEventId&&!e.colorId,made:Date.parse(e.created)||0,url:/^https:\/\/(www|calendar)\.google\.com\//.test(e.htmlLink||'')?e.htmlLink:''}}
 async function gotCal(res){let p=res?.payload;const T=calDay;if(!p||typeof p!=='object'||(p.events!==undefined&&!Array.isArray(p.events))){failCal({code:'shape'});return}
  let all=p.events||[];for(let k=0;p.nextPageToken&&k<4;k++){try{p=(await mcp.callTool(CAL,'list_events',{...calArgs(T),pageToken:p.nextPageToken})).payload;all=all.concat(p?.events||[])}catch(e){break}}if(T!==calDay)return;
- R=all.map(event).filter(Boolean);settle();cal={st:'ok'};if(!demo())draw()}
-function failCal(e){const c=e?.code,deny=DENY.includes(c)||c==='shape';if(cal.st==='ok'&&!deny)return;R=[];
+ R=all.map(event).filter(Boolean);settle();cal={st:'ok'};oldR=null;if(!demo())draw()}
+function failCal(e){const c=e?.code,deny=DENY.includes(c)||c==='shape';if(cal.st==='ok'&&!deny)return;if(oldR&&c==='network'){R=oldR;oldR=null;cal={st:'ok'};if(!demo())draw();return}R=[];
  cal={st:'err',btn:c==='blocked_by_policy'||c==='held_export'?'':['approval_required','consent_required','not_in_manifest'].includes(c)?'Дозволити':'Спробувати ще раз',msg:{needs_reauth:'Щоб показати план, увійди ще раз.',network:'Немає зв\'язку. План з\'явиться, щойно буде інтернет.'}[c]||'Календар зараз не відповів.'};if(!demo())draw()}
 const calArgs=T=>({startTime:T+'T00:00:00',endTime:plus(T,32)+'T00:00:00',timeZone:ZONE,orderBy:'startTime',pageSize:250});
 async function loadCal(){const T=calDay=today();calUn?.();calUn=null;if(cal.st!=='ok'){cal={st:'load',msg:'Читаю план із календаря…'};if(!demo())draw()}
@@ -658,7 +671,7 @@ async function loadCal(){const T=calDay=today();calUn?.();calUn=null;if(cal.st!=
   if(calDay!==T)return;gotCal(res);calUn?.();
   calUn=m.watchTool(CAL,'list_events',calArgs(T),ev=>{if(ev.type==='data')gotCal(ev.result);else if(/^(approval|consent)_required$/.test(ev.error?.code)){calUn?.();calUn=null}else failCal(ev.error)},{refetchInterval:120000,cache:{staleTime:60000}});
  }catch(e){if(calDay===T)failCal(e)}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo()&&calDay&&calDay!==today()){notes();draw();count();loadCal()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!demo()&&calDay&&calDay!==today()){if(box()&&!D.open){answ=false;cal={st:'load',msg:'Читаю план із календаря…'};window.STEZHKA.done=false;dispatchEvent(new Event('stezhka-cover'))}notes();draw();count();loadCal()}});
 
 const addMin=(day,h,m)=>new Date(Date.parse(`${day}T${h}:00Z`)+m*6e4).toISOString().slice(0,19);
 const body=x=>({summary:x.t,description:(x.n?x.n.replace(/[<>&]/g,' ')+'\n\n':x.o&&x.o.toLowerCase()!==x.t.toLowerCase()?'Сказано: «'+x.o.replace(/[<>&]/g,' ')+'»\n\n':'')+'Додано зі «Стежки».',timeZone:ZONE,...(x.h?{startTime:`${x.day}T${x.h}:00`,endTime:addMin(x.day,x.h,x.m||30)}:{allDay:true,startTime:x.day+'T00:00:00',endTime:plus(x.day,1)+'T00:00:00',availability:'AVAILABILITY_FREE'})});
@@ -683,14 +696,14 @@ let mcp=null,un=null,seq=0;
 function tellMsg(t,btn){const m=$('msg');m.hidden=!t;m.firstElementChild.textContent=t||'';$('again').hidden=!btn;if(btn)$('again').textContent=btn}
 const DENY=['needs_reauth','server_not_connected','server_not_found','selection_required','blocked_by_policy','approval_required','consent_required','not_in_manifest','not_granted','capability_disabled','capability_removed','held_export','user_changed'];
 const WHY=e=>({needs_reauth:['Щоб показати суми, увійди ще раз.',''],network:['Немає зв\'язку.'],tool_error:['Документ бота не відкрився.'],shape:['Документ бота прочитався не повністю, тож сум не показую.']}[e.code]||['Сервер зараз не відповів.']);
-function notes(){if(demo())return;if(!L)return;const old=(stamp(kyiv())-stamp(L.at))/6e4;
+function notes(){if(demo())return;if(!L)return;if(cached){tellMsg();return}const old=(stamp(kyiv())-stamp(L.at))/6e4;
  if(!fresh())tellMsg('Нових даних за сьогодні бот ще не записав, тому суми на день немає.','Оновити');
  else if(!L.ok)tellMsg('monobank не відповів боту, тож суми можуть бути старі.','Оновити');
  else if(old>180)tellMsg('Бот давно не оновлював суми, нових покупок тут може не бути.','Оновити');else tellMsg()}
 function got(res){let d;try{d=readDoc(res?.payload)}catch(e){fail({code:'shape'});return}
  if(L&&d.mat<L.mat)return; /* відповідь пішла з сервера раніше, ніж записалось нове число */
- const first=!L;L=d;if(demo())return;notes();draw();if(first)shown=null;count(true)}
-function fail(e){if(e?.code==='user_changed'||e?.code==='shape'||DENY.includes(e?.code)){L=null;shown=null}if(demo())return;const[t,b]=WHY(e||{});draw();count();tellMsg(L?t+' Нижче останні відомі суми.':t,b===''?'':b||'Спробувати ще раз')}
+ const first=!L;L=d;rawM=res.payload;cached=false;answ=true;oldL=null;if(demo())return;notes();draw();if(first)shown=null;count(true)}
+function fail(e){if(e?.code==='user_changed'||e?.code==='shape'||DENY.includes(e?.code)){L=null;shown=null}else if(!L&&oldL)L=oldL;answ=true;if(demo())return;const[t,b]=WHY(e||{});draw();count();tellMsg(L?t+' Нижче останні відомі суми.':t,b===''?'':b||'Спробувати ще раз')}
 async function load(ask){const me=++seq;if(!L)tellMsg('Читаю суми…');
  try{await bridge();if(me!==seq)return;if(!mcp){fail({code:'none'});return}
   let res;const call=()=>mcp.callTool(DRV,TOOL,{...DOC},{cache:{refresh:true}});
@@ -698,7 +711,7 @@ async function load(ask){const me=++seq;if(!L)tellMsg('Читаю суми…');
   if(me!==seq)return;got(res);
   un=un||mcp.watchTool(DRV,TOOL,{...DOC},ev=>{if(ev.type==='data')got(ev.result);else if(/^(approval|consent)_required$/.test(ev.error?.code)){un?.();un=null}else fail(ev.error)},{refetchInterval:120000,cache:{staleTime:60000}});
  }catch(e){if(me===seq){un?.();un=null;fail(e)}}}
-function goLive(){aim=true;rvs={};stop();hush();mode='live';per={k:'w',o:0};shown=null;draw();count();notes();load();loadCal()}
+function goLive(){aim=true;rvs={};stop();hush();mode='live';per={k:'w',o:0};shown=null;if(!L)wake();draw();count();notes();load();loadCal()}
 
 /* оновлення сторінки не стирає приклад, який людина правила; справжні суми сюди не потрапляють */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...(demo()?{S}:{}),said,rows,odd,part1}));
